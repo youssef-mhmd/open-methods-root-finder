@@ -1,0 +1,31 @@
+[project]
+name = "methods-root-finder"
+version = "0.1.0"
+description = "Find roots of f(x) = 0 with the Newton-Raphson and Secant open methods"
+readme = "README.md"
+authors = [
+    { name = "Youssef Mohamed", email = "youssef_mhmd7@outlook.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "sympy>=1.14.0",
+]
+
+[project.scripts]
+methods-root-finder = "methods_root_finder:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+    "pytest>=9.2.0",
+    "scipy>=1.18.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
