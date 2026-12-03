@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
 import tkinter as tk
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, ttk
+
+from ..animation.problem import Problem
+from ..animation.render import APP_METHODS, make_videos, manim_available
 
 from ..core.analysis import convergence_order, truncate
 from ..core.bisection import bisection
@@ -24,6 +34,26 @@ from .table_panel import TablePanel
 
 TITLE = "Open Methods Root Finder"
 PLAY_DELAY_MS = 700  # pause between animated steps
+VIDEO_POLL_MS = 200  # how often the window checks on a video render
+
+
+def default_video_dir() -> Path:
+    """A new folder per render under the user's Videos folder."""
+    base = Path.home() / "Videos"
+    if not base.is_dir():
+        base = Path.home()
+    return base / TITLE / datetime.now().strftime("%Y-%m-%d %H%M%S")
+
+
+def open_path(path: str | Path) -> None:
+    """Open a video or folder with the system's default program."""
+    try:
+        if sys.platform == "win32":
+            os.startfile(path)  # noqa: S606 - the user's own file
+        else:
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
+    except OSError:
+        pass  # nothing to open it with: the status line still shows where it is
 
 
 def run_methods(inputs: SolveInputs) -> list[Result]:
@@ -56,6 +86,10 @@ class App:
         self._step_count = 0
         self.playing = False
         self._play_job: str | None = None
+        # Video rendering runs on a worker thread; results come back through a queue.
+        self._video_thread: threading.Thread | None = None
+        self._video_failed: list[str] = []
+        self.video_paths: list[str] = []
 
         root.title(TITLE)
         root.minsize(1000, 650)
@@ -77,7 +111,8 @@ class App:
 
         left = ttk.Frame(panes, width=350)
         self.input_panel = InputPanel(
-            left, on_solve=self.solve, on_clear=self.clear, on_step=self.next_step, on_play=self.toggle_play
+            left, on_solve=self.solve, on_clear=self.clear, on_step=self.next_step, on_play=self.toggle_play,
+            on_video=self.make_video,
         )
         self.input_panel.pack(fill="x")
         summary_box = ttk.LabelFrame(left, text="Result", padding=8)
@@ -215,6 +250,96 @@ class App:
         self.compare_panel.clear()
         self.plot_panel.clear()
         self.export_status_var.set("")
+
+    # ----- Manim videos -----------------------------------------------------------------
+
+    def video_problem(self, inputs: SolveInputs) -> Problem:
+        """The form's inputs as an animation Problem (the text exactly as typed, for the title)."""
+        panel = self.input_panel
+        derivative = panel.derivative_var.get() if panel.edit_derivative_var.get() else None
+        x_prev = inputs.x_prev if inputs.x_prev is not None else inputs.x0 - 1.0
+        return Problem(panel.function_var.get().strip(), x0=inputs.x0, x_prev=x_prev, delta=inputs.delta,
+                       tol=inputs.tol, max_iter=inputs.max_iter, scan=panel.scan_interval(), derivative=derivative)
+
+    def make_video(self, out_dir: str | Path | None = None, open_when_done: bool = True) -> threading.Thread | None:
+        """Render videos of the current inputs in the background; returns the worker thread.
+
+        Videos go to Videos/Open Methods Root Finder/<date time>/ unless ``out_dir`` is given.
+        """
+        if self._video_thread is not None and self._video_thread.is_alive():
+            return None
+        inputs = self._read_inputs()
+        if inputs is None:
+            return None
+        if not manim_available():
+            self._set_video_status("Video needs Manim. Install it with: uv sync", theme.current().error)
+            return None
+        videos = APP_METHODS[inputs.method]
+        problem = self.video_problem(inputs)
+        folder = Path(out_dir) if out_dir is not None else default_video_dir()
+        quality = self.input_panel.video_quality()
+        self.input_panel.video_button.configure(state="disabled")
+        noun = "video" if len(videos) == 1 else "videos"
+        self._set_video_status(f"Rendering {len(videos)} {noun}…", theme.current().fg)
+        self._video_started = time.perf_counter()
+        self._video_events: queue.Queue = queue.Queue()
+
+        def work() -> None:
+            try:
+                done = make_videos(videos, problem, folder, quality,
+                                   on_result=lambda v, p, e: self._video_events.put(("one", v, p, e)))
+                self._video_events.put(("done", done, str(folder), None))
+            except Exception as exc:  # e.g. the process pool could not start
+                self._video_events.put(("done", {}, str(folder), f"{type(exc).__name__}: {exc}"))
+
+        self._video_total, self._video_count = len(videos), 0
+        self._video_open = open_when_done
+        self._video_thread = threading.Thread(target=work, daemon=True)
+        self._video_thread.start()
+        self.root.after(VIDEO_POLL_MS, self._poll_video)
+        return self._video_thread
+
+    def _poll_video(self) -> None:
+        """Show progress from the render thread (Tk may only be touched from this thread)."""
+        try:
+            while True:
+                kind, a, b, error = self._video_events.get_nowait()
+                if kind == "one":
+                    self._video_count += 1
+                    if error:
+                        self._video_failed.append(f"{a}: {error}")
+                    self._set_video_status(f"Rendering… {self._video_count} of {self._video_total} done",
+                                           theme.current().fg)
+                else:
+                    self._video_finished(a, b, error)
+                    return
+        except queue.Empty:
+            pass
+        self.root.after(VIDEO_POLL_MS, self._poll_video)
+
+    def _video_finished(self, done: dict[str, str], folder: str, error: str | None) -> None:
+        self.input_panel.video_button.configure(state="normal")
+        self.video_paths = list(done.values())
+        seconds = time.perf_counter() - self._video_started
+        failed, self._video_failed = self._video_failed, []
+        if error or not done:
+            reason = error or (failed[0] if failed else "unknown error")
+            self._set_video_status(f"Video failed: {reason}", theme.current().error)
+            return
+        noun = "video" if len(done) == 1 else "videos"
+        text = f"Saved {len(done)} {noun} in {seconds:.0f} s to {Path(folder).name}"
+        if failed:
+            text += f" ({len(failed)} failed)"
+        self._set_video_status(text, theme.current().ok)
+        self.video_folder = folder
+        self.input_panel.open_videos_button.configure(command=lambda: open_path(folder))
+        self.input_panel.open_videos_button.pack(side="left")
+        if self._video_open:
+            open_path(self.video_paths[0] if len(done) == 1 else folder)
+
+    def _set_video_status(self, text: str, color: str) -> None:
+        self.input_panel.video_status_var.set(text)
+        self.input_panel.video_status.configure(foreground=color)
 
     # ----- theme (PRD bonus 8) ----------------------------------------------------------
 

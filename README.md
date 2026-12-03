@@ -42,6 +42,8 @@ Tkinter comes with the standard Windows and macOS Python builds that uv installs
 
 **Export:** **Export CSV** saves every iteration at full precision. With several methods, all of them go into one file, with a `Method` column and blank cells where a column does not apply. For Bisection, the `x(i-1)` and `x(i)` columns hold a and b. **Save Plot** writes a PNG. **Report PDF** writes the inputs, the result summary, both charts and every iteration table.
 
+**Make a video:** **🎬 Make Video** turns the current inputs into a Manim animation of the method: tangents or secant lines, the iteration table filling in, and the result or failure message. Pick **Fast (480p)**, **Medium (720p)** or **High (1080p)** next to it. The window stays usable while it renders (about 7 s at 480p). The videos are saved under `Videos/Open Methods Root Finder/<date time>/` and open when ready; **📂 Open folder** shows them. **Both** makes Newton, Secant and a comparison video, and **Compare all** makes one per method plus the comparison and convergence-order videos.
+
 **Shortcuts:** Enter = Solve, Ctrl+S = Export CSV, Ctrl+L = Clear. **Dark mode** is in the top right corner.
 
 ### Writing functions
@@ -70,6 +72,55 @@ A method stops when the approximate relative error |(x_new − x_old) / x_new| �
 
 The **order of convergence** p ≈ ln(e(i+1)/e(i)) / ln(e(i)/e(i-1)) is estimated from the last three step sizes. Expect about 2 for Newton, about 1.6 for Secant and 1 for Bisection. Very short runs give rough estimates.
 
+## Animations
+
+Manim videos of what the app does, in [`docs/videos/`](docs/videos/). They use the app's own solvers, so every point, line and number in them matches the Iterations table.
+
+![Newton-Raphson animation](docs/videos/newton-raphson.gif)
+
+| Video | What it shows |
+|---|---|
+| [Newton-Raphson](docs/videos/NewtonRaphson.mp4) | The tangent at each x(i) meets the x axis at x(i+1). The iteration table fills in as it goes. |
+| [Secant](docs/videos/Secant.mp4) | The line through the last two points replaces the tangent. |
+| [Modified Secant](docs/videos/ModifiedSecant.mp4) | The slope comes from a small step δ·x. |
+| [Bisection](docs/videos/Bisection.mp4) | [a, b] halves every step, keeping the side where f changes sign. |
+| [Newton cycles](docs/videos/NewtonCycles.mp4) | x³ − 2x + 2 from x0 = 0 bounces between 0 and 1 forever. |
+| [Newton diverges](docs/videos/NewtonDiverges.mp4) | atan(x) from x0 = 1.5: each tangent overshoots further. |
+| [Zero derivative](docs/videos/ZeroDerivative.mp4) | x² − 4 at x0 = 0: the tangent is flat and never meets the axis. |
+| [Comparison](docs/videos/Comparison.mp4) | Error per iteration for all four methods, as in the Comparison tab. |
+| [Convergence order](docs/videos/ConvergenceOrder.mp4) | Correct digits per step: Newton doubles them, Secant grows by about 1.6×. |
+| [Auto-guess](docs/videos/AutoGuess.mp4) | The "Suggest guesses" scan sweeping for sign changes. |
+
+### Make videos of your own function
+
+The **🎬 Make Video** button does this from the app. The same renderer is also a command, with the same inputs:
+
+```sh
+uv run methods-root-finder-video "cos x = x" --x0 1
+uv run methods-root-finder-video "x³ − 2x − 5" -m newton secant --x0 3 --x1 1
+uv run methods-root-finder-video "e^-x - x" -m all --quality high --open
+```
+
+The exe accepts the same options after `--make-video`, e.g. `OpenMethodsRootFinder.exe --make-video "cos x = x" --x0 1`.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `"f(x)"` | the function, typed as in the app (`x²`, `√x`, `\|x\|`, `sin x`, `cos x = x`, ...) | required |
+| `-m`, `--method` | one or more of `newton`, `secant`, `modsecant`, `bisection`, `compare`, `order`, `autoguess`, or `all` | `newton` |
+| `--x0` | x0 (b for Bisection) | first sign change in `--scan` |
+| `--x1` | x(-1) for Secant, a for Bisection | first sign change in `--scan` |
+| `--derivative` | f'(x) to use instead of the automatic one | automatic |
+| `--delta`, `--tol`, `--max-iter` | Modified Secant δ, tolerance in %, iteration limit | as in the app |
+| `--scan FROM TO` | interval for the auto-guess scan and for missing guesses | `-10 10` |
+| `-q`, `--quality` | `low` 480p, `medium` 720p, `high` 1080p | `low` |
+| `--speed` | playback speed (1 = the demo pace) | `1.5` |
+| `-o`, `--out` | output folder | `videos` |
+| `--open` | open the videos when they are done | off |
+
+The axes fit your function, the starting values and the steps automatically. A method that runs away gets an arrow to the off-screen value, and failures end with the app's own message. Several methods render in parallel. On a typical PC one low-quality video takes about 7 s, and all seven about 11 s.
+
+The demo videos above can be re-rendered with `uv run manim -qm -a src/methods_root_finder/animation/scenes.py` (written to the git-ignored `media/`). No LaTeX is needed.
+
 ## Development
 
 ```sh
@@ -85,6 +136,8 @@ Code layout (`src/methods_root_finder/`):
 - `gui/`: the Tkinter window: input panel, plot, tables, comparison, theme.
 - `utils/`: number formatting and CSV/PNG/PDF export.
 
+`animation/` holds the Manim code: `problem.py` (inputs and axis fitting, no Manim), `base.py` (shared scene layout), `scenes.py` (one class per video), `render.py` (parallel rendering, used by the app's button) and `cli.py` (the `methods-root-finder-video` command).
+
 The full specification is in [`docs/PRD - Open Methods Root Finder.md`](docs/PRD%20-%20Open%20Methods%20Root%20Finder.md), and progress is tracked in [`docs/milestones.md`](docs/milestones.md).
 
 ### Standalone executable
@@ -92,7 +145,10 @@ The full specification is in [`docs/PRD - Open Methods Root Finder.md`](docs/PRD
 ```sh
 uv run pyinstaller --noconfirm --clean --onefile --windowed --name OpenMethodsRootFinder \
     --distpath dist --workpath build --specpath build \
+    --collect-all manim --collect-all manimpango --collect-all cairo --collect-all av \
+    --collect-all pathops --collect-all moderngl --collect-all glcontext \
+    --collect-all mapbox_earcut --collect-all screeninfo \
     --exclude-module scipy --exclude-module pytest packaging/run_app.py
 ```
 
-This writes `dist/OpenMethodsRootFinder.exe` (about 55 MB on Windows), which runs without Python installed. Build on each operating system you want to support: PyInstaller does not cross-compile.
+This writes `dist/OpenMethodsRootFinder.exe` (about 130 MB on Windows, Manim included so **Make Video** works), which runs without Python installed. Build on each operating system you want to support: PyInstaller does not cross-compile.

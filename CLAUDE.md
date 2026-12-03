@@ -18,6 +18,21 @@ uv run pytest                                   # all tests
 uv run pytest tests/test_newton.py::test_cycling_does_not_converge   # single test
 ```
 
+Manim animations live in `src/methods_root_finder/animation/` (Manim is a normal dependency, bundled into the exe):
+
+```sh
+uv run manim -ql src/methods_root_finder/animation/scenes.py NewtonRaphson   # quick low-quality render of one scene
+uv run manim -qm -a src/methods_root_finder/animation/scenes.py         # every scene, 720p (copy to docs/videos/)
+```
+
+```sh
+uv run methods-root-finder-video "cos x = x" -m newton secant --x0 1   # custom inputs -> videos/
+```
+
+`animation/problem.py` has no Manim import: `Problem` (the app's inputs), `solve`, and `fit_view`, which frames the axes (iterates are added until one would stretch the range 6×, then the scene draws an arrow off-screen; the narrowest view is `MIN_SPAN`). `base.py` has `RootScene`, `MethodScene` (title, table, steps, end banner; subclasses implement `row` and `draw_step`) and `ProblemScene`. `scenes.py` only holds renderable scenes: the failure demos are `NewtonRaphson` subclasses with another `problem`. `render.py` (`make_videos`) subclasses a scene with the user's `Problem` and renders it with `tempconfig`, one process per video, each with its own `media_dir` (parallel renders clash on Manim's shared text cache). Both the GUI's **Make Video** button (`App.make_video`: a worker thread, results passed back through a queue polled with `after`) and `cli.py` call it. Because the workers are processes, `main()` calls `multiprocessing.freeze_support()` first, and `--make-video` runs the CLI from the exe.
+
+Scenes take all numbers from the real solvers. Labels use `Text` only (no `MathTex`/`Tex`, no axis `include_numbers`), because LaTeX is not installed. Base classes go in `animation/base.py`, since `manim -a` renders every `Scene` subclass defined in `scenes.py`. Functions passed to `axes.plot` must be plain closures, not bound methods: Manim deep-copies them, and a scene cannot be copied.
+
 `tests/test_app.py` drives a real (withdrawn) Tk window and skips itself if no display is available. The exe build command is in the README. Its entry script is `packaging/run_app.py`, and its output goes to the git-ignored `build/` and `dist/`.
 
 ## Architecture

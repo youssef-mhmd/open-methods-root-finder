@@ -88,3 +88,34 @@ In PRD §7 priority order:
 - [x] `tests/test_examples.py`: every example with every method, checking the root (6 dp) or the exact failure message, and that `normalize()` leaves each example unchanged
 
 **Done when:** a user can type `x² = cos x` or `3x^2 - 2x + 1` and solve it without knowing Python syntax.
+
+## M9: Manim animations
+
+- [x] `animations/scenes.py`: ten scenes driven by the real solver results: Newton-Raphson, Secant, Modified Secant, Bisection, the three Newton failures (cycling, diverging, zero derivative), the Comparison chart, convergence order (correct digits per step) and the auto-guess sign-change scan
+- [x] `animations/_base.py`: shared `RootScene` (axes on the left, iteration table on the right, end banner), the app's method colours, `Text`-only labels so no LaTeX is needed
+- [x] Manim is the optional `anim` dependency group, so the app, tests and exe do not need it
+- [x] Rendered 720p videos in `docs/videos/`, a GIF preview and a table of them in the README
+
+**Done when:** `uv run --group anim manim -qm -a animations/scenes.py` renders every scene, and the numbers on screen match the app's Iterations table.
+
+## M10: Videos from custom parameters
+
+- [x] `animations/problem.py`: `Problem` (f(x), x0, x(-1)/a, δ, tolerance, max iterations, scan interval) and automatic axis fitting that ignores runaway iterates and poles
+- [x] Scenes made generic: any function and inputs, including failures (off-screen arrow, flat tangent, no bracket), long runs (table capped at 12 rows, 8 drawn steps) and a `speed` setting
+- [x] `animations/make_video.py`: command line with the app's inputs, missing guesses taken from the sign-change scan, parallel rendering, `--quality`, `--speed`, `--open`
+- [x] `tests/test_animations.py`: framing, solver mapping, command-line handling, and one real render (skipped without Manim)
+
+**Done when:** `make_video.py "cos x = x" --x0 1` gives a correct video in seconds, and bad input exits with the parser's hint.
+
+## M11: Make Video inside the app
+
+- [x] Animation code moved into the package (`methods_root_finder/animation/`); Manim is a normal dependency
+- [x] `animation/render.py`: `make_videos` renders in parallel processes and reports each video as it finishes
+- [x] **🎬 Make Video** button with a quality menu: uses the form's inputs (including an edited f'(x)), renders on a worker thread, shows progress, saves to `Videos/Open Methods Root Finder/<date time>/`, opens the result, and adds **📂 Open folder**
+- [x] `methods-root-finder-video` command and `--make-video` in the exe; `multiprocessing.freeze_support()` so the exe's workers render instead of opening windows
+- [x] Video titles show f(x) for equations ("cos x = x" → "cos x − (x)")
+- [x] Exe bundles Manim (about 130 MB) and renders videos
+- [x] Tests: a real render from the app window, input mapping, bad input, derivative override, titles
+
+**Done when:** pressing Make Video in the app (and in the exe) produces the videos of the current inputs.
+

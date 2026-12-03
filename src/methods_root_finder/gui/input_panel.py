@@ -12,6 +12,7 @@ from ..core._common import DEFAULT_MAX_ITER, DEFAULT_TOL
 from ..core.analysis import find_sign_changes
 from ..core.examples import EXAMPLES
 from ..core.modified_secant import DEFAULT_DELTA
+from ..animation.render import QUALITY_LABELS
 from ..core.parser import ParseError, ParsedFunction, parse_function
 
 PREVIEW_DELAY_MS = 250
@@ -88,6 +89,7 @@ class InputPanel(ttk.LabelFrame):
         on_clear: Callable[[], None],
         on_step: Callable[[], None],
         on_play: Callable[[], None],
+        on_video: Callable[[], None] = lambda: None,
     ) -> None:
         super().__init__(master, text="Input", padding=8)
         self._preview_job: str | None = None
@@ -199,6 +201,21 @@ class InputPanel(ttk.LabelFrame):
         self.play_button = ttk.Button(buttons, text="▶ Play", command=on_play)
         self.play_button.pack(side="left")
         ttk.Button(buttons, text="Clear", command=on_clear).pack(side="left", padx=4)
+
+        row += 1
+        video = ttk.Frame(self)
+        video.grid(row=row, column=0, columnspan=3, sticky="ew", pady=(6, 0))
+        self.video_button = ttk.Button(video, text="🎬 Make Video", command=on_video)
+        self.video_button.pack(side="left")
+        self.video_quality_var = tk.StringVar(value=QUALITY_LABELS["low"])
+        ttk.Combobox(video, textvariable=self.video_quality_var, state="readonly", width=13,
+                     values=list(QUALITY_LABELS.values())).pack(side="left", padx=4)
+        self.open_videos_button = ttk.Button(video, text="📂 Open folder")  # shown once videos exist
+        row += 1
+        self.video_status_var = tk.StringVar()
+        self.video_status = ttk.Label(self, textvariable=self.video_status_var, style="Muted.TLabel",
+                                      wraplength=300, justify="left")
+        self.video_status.grid(row=row, column=0, columnspan=3, sticky="w")
 
         self.function_var.trace_add("write", lambda *_: self._schedule_preview())
         self.method_var.trace_add("write", lambda *_: self._update_method_fields())
@@ -318,6 +335,20 @@ class InputPanel(ttk.LabelFrame):
         more = f" and {len(brackets) - 5} more" if len(brackets) > 5 else ""
         noun = "sign change" if len(brackets) == 1 else "sign changes"
         self.suggest_var.set(f"{len(brackets)} {noun}: {found}{more}. Using the first.")
+
+    # ----- video options ---------------------------------------------------------------
+
+    def video_quality(self) -> str:
+        """The chosen video quality key ("low", "medium" or "high")."""
+        label = self.video_quality_var.get()
+        return next((key for key, text in QUALITY_LABELS.items() if text == label), "low")
+
+    def scan_interval(self) -> tuple[float, float]:
+        """The scan interval, or the default one when a field is not a number."""
+        try:
+            return _number(self.scan_from_var.get(), "Scan start"), _number(self.scan_to_var.get(), "Scan end")
+        except InputError:
+            return DEFAULT_SCAN
 
     # ----- reading and resetting -------------------------------------------------------
 

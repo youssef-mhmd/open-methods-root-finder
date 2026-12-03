@@ -278,3 +278,55 @@ def test_preview_shows_parse_hint(app):
     panel.function_var.set("x² = 4")
     panel.refresh_preview()
     assert panel.derivative_var.get() == "2*x"
+
+
+# ----- Make Video ------------------------------------------------------------------------
+
+
+def wait_for_video(app, thread, timeout=120):
+    import time
+
+    end = time.monotonic() + timeout
+    while (thread.is_alive() or app.input_panel.video_button.instate(["disabled"])) and time.monotonic() < end:
+        app.root.update()
+        time.sleep(0.05)
+
+
+def test_make_video_renders_the_current_inputs(app, tmp_path):
+    pytest.importorskip("manim")
+    fill(app, "cos x = x", "1")
+    thread = app.make_video(out_dir=tmp_path, open_when_done=False)
+    assert thread is not None
+    assert app.input_panel.video_button.instate(["disabled"])  # no double renders
+    wait_for_video(app, thread)
+    assert [p.name for p in tmp_path.glob("*.mp4")] == ["newton.mp4"]
+    assert "Saved 1 video" in app.input_panel.video_status_var.get()
+    assert app.input_panel.video_button.instate(["!disabled"])
+
+
+def test_make_video_uses_every_input(app, tmp_path, monkeypatch):
+    calls = {}
+
+    def fake_make_videos(videos, problem, folder, quality, on_result=None):
+        calls.update(videos=videos, problem=problem, quality=quality)
+        for v in videos:
+            on_result(v, str(folder / f"{v}.mp4"), None)
+        return {v: str(folder / f"{v}.mp4") for v in videos}
+
+    monkeypatch.setattr("methods_root_finder.gui.app.make_videos", fake_make_videos)
+    monkeypatch.setattr("methods_root_finder.gui.app.manim_available", lambda: True)
+    fill(app, "x² − 2", "2", x_prev="1", method="both")
+    app.input_panel.tol_var.set("0.01")
+    app.input_panel.video_quality_var.set("High (1080p)")
+    wait_for_video(app, app.make_video(out_dir=tmp_path, open_when_done=False))
+    assert calls["videos"] == ["newton", "secant", "compare"]
+    assert calls["quality"] == "high"
+    problem = calls["problem"]
+    assert (problem.function, problem.x0, problem.x_prev, problem.tol) == ("x² − 2", 2.0, 1.0, 0.01)
+    assert "Saved 3 videos" in app.input_panel.video_status_var.get()
+
+
+def test_make_video_reports_bad_input_without_rendering(app, tmp_path):
+    fill(app, "(x + 1", "1")
+    assert app.make_video(out_dir=tmp_path, open_when_done=False) is None
+    assert not list(tmp_path.iterdir())

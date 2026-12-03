@@ -11,3 +11,8 @@ wheels/
 
 # Tool caches
 .pytest_cache/
+
+# Manim output (final videos are copied to docs/videos)
+media/
+# make_video.py default output
+/videos/

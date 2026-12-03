@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.15"
 dependencies = [
+    "manim>=0.22.1",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "sympy>=1.14.0",
@@ -15,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 methods-root-finder = "methods_root_finder:main"
+methods-root-finder-video = "methods_root_finder.animation.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
