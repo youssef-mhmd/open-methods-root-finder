@@ -58,8 +58,8 @@ def test_report_is_a_multi_page_pdf(tmp_path):
     write_report(path, ["f(x) = x**3 - 2*x - 5", "x0 = 2"], results, [fig], decimals=6)
     data = path.read_bytes()
     assert data[:5] == b"%PDF-"
-    # summary page + 1 figure + one table page per method
-    assert len(re.findall(rb"/Type\s*/Page(?!s)", data)) == 4
+    # summary page + discussion page + 1 figure + one table page per method
+    assert len(re.findall(rb"/Type\s*/Page(?!s)", data)) == 5
 
 
 def test_save_plot_writes_png(tmp_path):

@@ -248,6 +248,20 @@ class ParsedFunction:
     def pretty(self) -> str:
         return sp.pretty(self.expr, use_unicode=True)
 
+    def inline(self) -> str:
+        """f(x) on one line for the live preview: x**3 - 2*x - 5 -> x³ − 2·x − 5."""
+        return to_inline(sp.sstr(self.expr))
+
+
+_SUPERSCRIPT = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+
+def to_inline(text: str) -> str:
+    """Readable one-line math: whole-number powers as superscripts, · for times, − for minus."""
+    text = re.sub(r"\*\*\(?(-?\d+)\)?(?![\d.])", lambda m: m.group(1).translate(_SUPERSCRIPT), text)
+    text = text.replace("**", "^").replace("*", "·").replace(" - ", " − ")
+    return re.sub(r"sqrt\(", "√(", text)
+
 
 def parse_function(text: str, derivative: str | None = None) -> ParsedFunction:
     """Parse f(x). f'(x) is derived automatically unless ``derivative`` is given."""

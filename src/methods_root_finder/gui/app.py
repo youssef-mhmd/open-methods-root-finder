@@ -115,11 +115,18 @@ class App:
             on_video=self.make_video,
         )
         self.input_panel.pack(fill="x")
-        summary_box = ttk.LabelFrame(left, text="Result", padding=8)
+        summary_box = ttk.LabelFrame(left, text="Result", padding=(8, 4, 4, 8))
         summary_box.pack(fill="both", expand=True, pady=(8, 0))
         self.summary_var = tk.StringVar()
-        self.summary_label = ttk.Label(summary_box, textvariable=self.summary_var, justify="left", wraplength=320)
-        self.summary_label.pack(anchor="nw", fill="x")
+        # A read-only Text with a scrollbar, so the summary of four methods never gets cut off.
+        summary_scroll = ttk.Scrollbar(summary_box, orient="vertical")
+        summary_scroll.pack(side="right", fill="y")
+        self.summary_label = tk.Text(summary_box, wrap="word", height=8, width=36, relief="flat", borderwidth=0,
+                                     highlightthickness=0, cursor="arrow", yscrollcommand=summary_scroll.set)
+        self.summary_label.pack(side="left", fill="both", expand=True)
+        summary_scroll.configure(command=self.summary_label.yview)
+        self._style_summary()
+        self.summary_var.trace_add("write", lambda *_: self._show_summary_text())
         panes.add(left, weight=0)
 
         right = ttk.PanedWindow(panes, orient="vertical")
@@ -136,6 +143,7 @@ class App:
         self.bottom_tabs.add(self.table_panel, text="Iterations")
         self.compare_panel = ComparePanel(self.bottom_tabs)
         self.bottom_tabs.add(self.compare_panel, text="Comparison")
+        self.bottom_tabs.add(self.compare_panel.discussion, text="Discussion")
 
         ttk.Button(export_bar, text="Export CSV", command=self.export_csv).pack(side="left")
         ttk.Button(export_bar, text="Save Plot", command=self.save_plot).pack(side="left", padx=4)
@@ -349,6 +357,7 @@ class App:
         self.table_panel.refresh()
         self.compare_panel.refresh(self.table_panel.decimals)
         self.plot_panel.redraw()
+        self._style_summary()
         self._render_summary()
 
     # ----- export (PRD 6.6, bonus 10) ---------------------------------------------------
@@ -411,6 +420,19 @@ class App:
         self.summary_var.set(message)
         self.summary_label.configure(foreground=theme.current().error)
 
+    def _style_summary(self) -> None:
+        p = theme.current()
+        self.summary_label.configure(background=p.bg, foreground=p.fg, selectbackground=p.select,
+                                     font="TkDefaultFont", padx=2, pady=2)
+
+    def _show_summary_text(self) -> None:
+        box = self.summary_label
+        box.configure(state="normal")
+        box.delete("1.0", "end")
+        box.insert("1.0", self.summary_var.get())
+        box.configure(state="disabled")
+        box.yview_moveto(0)
+
     def _render_summary(self) -> None:
         if not self.last_results or self._last_inputs is None:
             return
@@ -419,6 +441,9 @@ class App:
         for r, stepping in zip(self.last_results, self._in_progress or [False] * len(self.last_results)):
             status = "in progress" if stepping else ("converged" if r.converged else "failed")
             lines = [f"{r.method}: {status}", r.message]
+            if not stepping and r.message.startswith("Did not converge"):
+                lines.append("Tip: raise Max iterations, start closer to the root (see the plot), "
+                             "or use Suggest to find starting values.")
             if r.root is not None:
                 lines.append(f"root = {fmt(r.root, d)}")
                 try:

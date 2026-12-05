@@ -71,3 +71,38 @@ def test_truncate_hides_later_iterations_and_outcome():
 def test_truncate_at_the_end_returns_full_result():
     full = newton(CUBIC, 3.0)
     assert truncate(full, len(full.iterations)) is full
+
+
+# ----- written comparison (project brief: accuracy, iterations, efficiency, convergence) ----
+
+
+def test_discussion_covers_the_four_criteria():
+    from methods_root_finder.core.analysis import discuss
+
+    sections = discuss([newton(CUBIC, 2.0), secant(CUBIC, 2.0, 3.0)])
+    assert [h for h, _ in sections] == ["Accuracy", "Iterations", "Efficiency", "Convergence"]
+    text = " ".join(body for _, body in sections)
+    assert "Newton-Raphson" in text and "Secant" in text
+    assert "agree to about" in text
+
+
+def test_evaluations_count_derivative_for_newton():
+    from methods_root_finder.core.analysis import evaluations
+
+    n, s = newton(CUBIC, 2.0), secant(CUBIC, 2.0, 3.0)
+    assert evaluations(n) == 2 * len(n.iterations)
+    assert evaluations(s) == len(s.iterations)
+
+
+def test_discussion_reports_failures():
+    from methods_root_finder.core.analysis import discuss
+
+    sections = dict(discuss([newton(parse_function("x**2 - 4"), 0.0), secant(CUBIC, 2.0, 3.0)]))
+    assert "did not give a root" in sections["Accuracy"]
+    assert "Bisection always converges" in sections["Convergence"]
+
+
+def test_discussion_empty_without_results():
+    from methods_root_finder.core.analysis import discuss
+
+    assert discuss([]) == []

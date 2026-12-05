@@ -8,13 +8,12 @@ from methods_root_finder.core.parser import normalize, parse_function
 from methods_root_finder.core.secant import secant
 
 
-def test_examples_cover_normal_and_failing_cases():
-    outcomes = set()
+def test_examples_have_valid_starting_values():
     for ex in EXAMPLES:
-        fn = parse_function(ex.function)
-        outcomes.add(newton(fn, ex.x0).converged)
         assert ex.x_prev != ex.x0  # secant needs two distinct starting values
-    assert outcomes == {True, False}
+        assert ex.x0 != 0  # Modified Secant's step is δ·x0
+        fn = parse_function(ex.function)
+        assert fn.f(ex.x_prev) * fn.f(ex.x0) < 0  # [x(-1), x0] brackets the root for Bisection
 
 
 def test_every_example_has_a_label():
@@ -27,27 +26,16 @@ SOLVERS = {
     "modsecant": lambda f, ex: modified_secant(f, ex.x0),
     "bisection": lambda f, ex: bisection(f, ex.x_prev, ex.x0),
 }
-ZERO_PERTURBATION = "Perturbation is zero at x = 0. Use a non-zero initial guess."
-NO_BRACKET = "f(a) and f(b) must have opposite signs. Choose an interval around the root."
-
-# Example label -> method -> the root it must reach (to 6 dp), or the exact failure message.
+# Example label -> the root every method must reach (to 6 dp; Bisection to its tolerance).
 EXPECTED = {
-    "Cubic (normal case)": {
-        "newton": 2.094551, "secant": 2.094551, "modsecant": 2.094551, "bisection": 2.094551},
-    "exp(-x) = x": {
-        "newton": 0.567143, "secant": 0.567143, "modsecant": ZERO_PERTURBATION, "bisection": 0.567143},
-    "cos(x) = x": {
-        "newton": 0.739085, "secant": 0.739085, "modsecant": 0.739085, "bisection": 0.739085},
-    "Newton cycles between 0 and 1": {
-        "newton": "Did not converge in 50 iterations.", "secant": -1.769292,
-        "modsecant": ZERO_PERTURBATION, "bisection": NO_BRACKET},
-    "Newton diverges": {
-        "newton": "Method is diverging.", "secant": 0.0,
-        "modsecant": "Division by zero: f values are equal. Change the initial guess or δ.",
-        "bisection": NO_BRACKET},
-    "Zero derivative at x0": {
-        "newton": "Derivative is zero at x = 0. Try a different initial guess.", "secant": 2.0,
-        "modsecant": ZERO_PERTURBATION, "bisection": NO_BRACKET},
+    "Cubic (normal case)": 2.094551,
+    "exp(-x) = x": 0.567143,
+    "cos(x) = x": 0.739085,
+    "Square root of 2": 1.414214,
+    "ln(x) = 1 (finds e)": 2.718282,
+    "Cubic with a negative root": -1.769292,
+    "atan(x) = 0": 0.0,
+    "Quadratic (root at 3)": 3.0,
 }
 
 
@@ -64,11 +52,6 @@ def test_friendly_input_leaves_example_text_unchanged(ex):
 @pytest.mark.parametrize("ex", EXAMPLES, ids=lambda ex: ex.label)
 def test_every_example_with_every_method(ex, method):
     result = SOLVERS[method](parse_function(ex.function), ex)
-    expected = EXPECTED[ex.label][method]
-    if isinstance(expected, str):
-        assert not result.converged
-        assert result.message == expected
-    else:
-        assert result.converged, result.message
-        # Bisection's accuracy follows its tolerance, so it gets a looser bound.
-        assert result.root == pytest.approx(expected, abs=1e-5 if method == "bisection" else 1e-6)
+    assert result.converged, result.message
+    # Bisection's accuracy follows its tolerance, so it gets a looser bound.
+    assert result.root == pytest.approx(EXPECTED[ex.label], abs=1e-5 if method == "bisection" else 1e-6)

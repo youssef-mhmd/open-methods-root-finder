@@ -17,7 +17,7 @@ Tkinter comes with the standard Windows and macOS Python builds that uv installs
 
 ## Using the app
 
-1. Type a function in **f(x)**, or pick one from **Example**. A preview of the formula and the automatic derivative f'(x) appear below it. Tick **Edit** to type your own f'(x).
+1. Type a function in **f(x)**, or pick one from **Example**. An example fills in every input (method, starting values, interval, tolerance) so it works with all four methods. Every example converges with every method. When you type your own f(x), the app suggests settings for it: it finds the roots (widening the search to ±1000 if needed), tries round starting values around the root nearest 0, runs all four methods on them and fills in x0, x(-1) and max iterations so that every method converges. Press **Suggest settings** again for the next root. Values you typed yourself are never replaced. For a repeated root such as (x−1)², where f does not change sign, it says Bisection cannot be used and switches to Both (compare). A preview of the formula and the automatic derivative f'(x) appear below it. Tick **Edit** to type your own f'(x).
 2. Choose a method and fill in its starting values:
 
    | Method | Needs |
@@ -30,7 +30,7 @@ Tkinter comes with the standard Windows and macOS Python builds that uv installs
    | Compare all | all four methods (x(-1) doubles as a, x0 as b) |
 
 3. Press **Solve** (or Enter). The **Iterations** tab has one table per method, with the last row highlighted. The **Result** box shows the root, f(root), number of iterations, final error and estimated order of convergence.
-4. The **Comparison** tab lists the methods side by side and plots error against iteration on a log scale. On that chart Newton's quadratic convergence and Secant's superlinear convergence show up as differently steep lines.
+4. The **Comparison** tab lists the methods side by side and plots error against iteration on a log scale. On that chart Newton's quadratic convergence and Secant's superlinear convergence show up as differently steep lines. The table also counts function evaluations (Newton needs f and f′ each step, Secant only one new f), which is a fairer measure of cost than the run time. The **Discussion** tab explains the comparison in words: accuracy, number of iterations, efficiency and convergence for the current inputs. The PDF report includes it as a page.
 
 ![All four methods on exp(−x) − x](docs/screenshots/compare-all.png)
 
@@ -58,7 +58,7 @@ The app never passes your text to `eval()`. It first rejects any character outsi
 
 ### Stopping rules and messages
 
-A method stops when the approximate relative error |(x_new − x_old) / x_new| × 100 is at most the tolerance (default 0.0001 %), when |f(x)| < 1e-12, or after the maximum number of iterations (default 50). Problems are reported instead of crashing the app:
+A method stops when the approximate relative error |(x_new − x_old) / x_new| × 100 is at most the tolerance (default 0.0001 %), when |f(x)| < 1e-12, or after the maximum number of iterations (default 500; if a method runs out, the Result box suggests what to change). Problems are reported instead of crashing the app:
 
 | Situation | Message |
 |---|---|

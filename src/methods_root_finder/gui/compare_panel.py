@@ -9,13 +9,13 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
-from ..core.analysis import convergence_order
+from ..core.analysis import convergence_order, discussion_text, evaluations
 from ..core.result import Result
 from . import theme
 from .plot_panel import METHOD_COLORS
 from ..utils.formatting import fmt
 
-COMPARE_COLUMNS = ("Method", "Status", "Iterations", "Root", "Final error (%)", "Order p", "Time (ms)")
+COMPARE_COLUMNS = ("Method", "Status", "Iterations", "Root", "Final error (%)", "Order p", "f evaluations", "Time (ms)")
 
 
 def comparison_rows(results: list[Result], decimals: int) -> list[tuple[str, ...]]:
@@ -30,6 +30,7 @@ def comparison_rows(results: list[Result], decimals: int) -> list[tuple[str, ...
                 fmt(r.root, decimals),
                 fmt(final_error, decimals),
                 _order_text(r),
+                str(evaluations(r)),
                 f"{r.elapsed_ms:.3f}",
             )
         )
@@ -57,6 +58,9 @@ class ComparePanel(ttk.Frame):
             self.tree.column(col, width=140 if col == "Method" else 100, anchor="w" if col in ("Method", "Status") else "e")
         self.tree.pack(fill="x")
 
+        # The written comparison lives in its own tab (added by App) so it has the full width.
+        self.discussion = DiscussionPanel(master)
+
         self.figure = Figure(figsize=(6, 2.5), dpi=100, layout="tight")
         self.axes = self.figure.add_subplot()
         self.canvas = FigureCanvasTkAgg(self.figure, master=self)
@@ -72,11 +76,13 @@ class ComparePanel(ttk.Frame):
         self.tree.delete(*self.tree.get_children())
         for row in comparison_rows(self._results, decimals):
             self.tree.insert("", "end", values=row)
+        self.discussion.show(self._results)
         self._draw_chart()
 
     def clear(self) -> None:
         self._results = []
         self.tree.delete(*self.tree.get_children())
+        self.discussion.clear()
         self._draw_chart()
 
     def _draw_chart(self) -> None:
@@ -100,6 +106,26 @@ class ComparePanel(ttk.Frame):
             ax.set_title("Select Both and press Solve to compare the methods")
         theme.style_axes(self.figure, [ax])
         self.canvas.draw_idle()
+
+
+class DiscussionPanel(ttk.Frame):
+    """Written comparison: accuracy, iterations, efficiency and convergence of the last run."""
+
+    EMPTY = "Solve with Both (compare) or Compare all to see a written comparison of the methods here."
+
+    def __init__(self, master: tk.Misc) -> None:
+        super().__init__(master, padding=10)
+        self.text_var = tk.StringVar(value=self.EMPTY)
+        self.label = ttk.Label(self, textvariable=self.text_var, justify="left", anchor="nw")
+        self.label.pack(fill="both", expand=True)
+        # Wrap to the tab's width whenever it is resized.
+        self.label.bind("<Configure>", lambda e: self.label.configure(wraplength=max(200, e.width - 8)))
+
+    def show(self, results: list[Result]) -> None:
+        self.text_var.set(discussion_text(results) or self.EMPTY)
+
+    def clear(self) -> None:
+        self.text_var.set(self.EMPTY)
 
 
 def _order_text(result: Result) -> str:

@@ -111,6 +111,18 @@ def test_compare_all_runs_four_methods(app):
     assert len(app.compare_panel.tree.get_children()) == 4
 
 
+def test_discussion_tab_explains_the_comparison(app):
+    discussion = app.compare_panel.discussion
+    assert app.bottom_tabs.tab(discussion, "text") == "Discussion"
+    fill(app, "x**3 - 2*x - 5", "3", x_prev="2", method="both")
+    app.solve()
+    text = discussion.text_var.get()
+    for heading in ("Accuracy:", "Iterations:", "Efficiency:", "Convergence:"):
+        assert heading in text
+    app.clear()
+    assert discussion.text_var.get() == discussion.EMPTY
+
+
 def test_summary_shows_convergence_order(app):
     fill(app, "x**3 - 2*x - 5", "3")
     app.solve()
@@ -157,21 +169,93 @@ def test_example_dropdown_loads_selected_example(app):
     assert app.input_panel.function_var.get() == EXAMPLES[2].function
 
 
+def test_every_example_solves_from_the_gui(app):
+    """Loading an example sets every input; solving then matches the expected outcome per method."""
+    from methods_root_finder.core.examples import EXAMPLES
+
+    for ex in EXAMPLES:
+        app.input_panel.method_var.set("newton")
+        app.input_panel.tol_var.set("5")  # loading must reset this
+        app.input_panel.select_example(ex.label)
+        app.solve()
+        assert app.input_panel.method_var.get() == "all"
+        by_method = {r.method: r for r in app.last_results}
+        assert len(by_method) == 4, ex.label
+        assert all(r.converged for r in app.last_results), ex.label
+
+
 def test_suggest_fills_starting_values_from_sign_change(app):
     panel = app.input_panel
     fill(app, "x**3 - 2*x - 5", "")
     panel.scan_from_var.set("-10")
     panel.scan_to_var.set("10")
     panel.suggest_guesses()
-    lo, hi = float(panel.x_prev_var.get()), float(panel.x0_var.get())
+    lo, hi = sorted((float(panel.x_prev_var.get()), float(panel.x0_var.get())))
     assert lo < 2.0945515 < hi
-    assert "sign change" in panel.suggest_var.get()
+    assert "every method converges" in panel.suggest_var.get()
 
 
 def test_suggest_reports_when_nothing_found(app):
     fill(app, "x**2 + 1", "")
     app.input_panel.suggest_guesses()
-    assert app.input_panel.suggest_var.get().startswith("No sign change")
+    assert app.input_panel.suggest_var.get().startswith("No root found")
+
+
+def test_suggested_settings_make_every_method_converge(app):
+    panel = app.input_panel
+    fill(app, "x*exp(x) - 2", "", method="all")
+    panel.suggest_guesses()
+    app.solve()
+    assert all(r.converged for r in app.last_results)
+
+
+def test_typing_a_new_function_suggests_settings(app):
+    panel = app.input_panel
+    panel.function_var.set("x**5 - x - 1")
+    panel.refresh_preview()  # what the typing delay ends with
+    assert panel.x0_var.get() and panel.x_prev_var.get()
+    assert panel.suggest_var.get().startswith("Suggested:")
+    # A further edit replaces the app's own values...
+    first = panel.x0_var.get()
+    panel.function_var.set("exp(x) - 1000")
+    panel.refresh_preview()
+    assert panel.x0_var.get() != first
+
+
+def test_typing_never_overwrites_values_the_user_typed(app):
+    panel = app.input_panel
+    fill(app, "x**3 - 2*x - 5", "7", x_prev="8")
+    panel.refresh_preview()
+    assert (panel.x0_var.get(), panel.x_prev_var.get()) == ("7", "8")
+
+
+def test_editing_an_example_function_suggests_new_settings(app):
+    panel = app.input_panel
+    panel.select_example("Cubic (normal case)")
+    panel.refresh_preview()
+    assert panel.x0_var.get() == "2"  # the example's own settings stay
+    panel.function_var.set("x**3 - 2*x - 50")
+    panel.refresh_preview()
+    lo, hi = sorted((float(panel.x_prev_var.get()), float(panel.x0_var.get())))
+    assert lo < 3.9 < hi  # the new root (about 3.9) is inside
+
+
+def test_suggest_again_moves_to_the_next_root(app):
+    panel = app.input_panel
+    fill(app, "x**2 - 4", "")
+    panel.suggest_guesses()
+    first = float(panel.x0_var.get())
+    panel.suggest_guesses()
+    second = float(panel.x0_var.get())
+    assert (first < 0) != (second < 0)  # one is near -2, the other near 2
+
+
+def test_repeated_root_switches_away_from_bisection(app):
+    panel = app.input_panel
+    fill(app, "(x-1)**2", "", method="all")
+    panel.suggest_guesses()
+    assert panel.method_var.get() == "both"
+    assert "Bisection cannot be used" in panel.suggest_var.get()
 
 
 def test_dark_theme_toggle_recolors_plot(app):

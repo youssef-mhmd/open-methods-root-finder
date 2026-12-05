@@ -144,7 +144,8 @@ class PlotPanel(ttk.Frame):
         ax.set_ylabel("f(x)")
         ax.grid(True, alpha=0.3)
         ax.set_title(" vs ".join(r.method for r in results) or "f(x)")
-        ax.legend(loc="best", fontsize="small")
+        # Outside the axes on the right, so it never hides the curve or the iterates.
+        ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize="small", borderaxespad=0)
         self._finish()
 
     def _finish(self) -> None:

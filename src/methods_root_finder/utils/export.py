@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import csv
+import textwrap
 from os import PathLike
 
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.figure import Figure
 
-from ..core.analysis import convergence_order
+from ..core.analysis import convergence_order, discuss
 from ..core.result import Result
 from .formatting import fmt, table_rows
 
@@ -52,6 +53,8 @@ def write_report(
     """One PDF: a summary page (inputs and results), each figure, then every iteration table."""
     with PdfPages(path) as pdf:
         pdf.savefig(_summary_page(header, results, decimals))
+        if len(results) >= 2:
+            pdf.savefig(_discussion_page(results))
         for figure in figures:
             pdf.savefig(figure)
         for result in results:
@@ -77,6 +80,19 @@ def _summary_page(header: list[str], results: list[Result], decimals: int) -> Fi
         ]
     fig.text(0.08, 0.95, lines[0], fontsize=16, weight="bold", va="top")
     fig.text(0.08, 0.91, "\n".join(lines[2:]), fontsize=10, va="top", family="monospace")
+    return fig
+
+
+def _discussion_page(results: list[Result]) -> Figure:
+    """The written comparison: accuracy, iterations, efficiency and convergence."""
+    fig = Figure(figsize=A4_PORTRAIT)
+    fig.text(0.08, 0.95, "Discussion", fontsize=16, weight="bold", va="top")
+    y = 0.90
+    for heading, body in discuss(results):
+        fig.text(0.08, y, heading, fontsize=12, weight="bold", va="top")
+        wrapped = textwrap.fill(body, width=95)
+        fig.text(0.08, y - 0.025, wrapped, fontsize=9.5, va="top")
+        y -= 0.05 + 0.017 * (wrapped.count("\n") + 1)
     return fig
 
 

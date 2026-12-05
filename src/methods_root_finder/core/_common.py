@@ -6,7 +6,7 @@ import math
 from collections.abc import Callable
 
 DEFAULT_TOL = 0.0001  # % approximate relative error
-DEFAULT_MAX_ITER = 50
+DEFAULT_MAX_ITER = 500  # cheap, and enough for slow cases (repeated roots, far starting values)
 DEFAULT_F_TOL = 1e-12  # stop when |f(x)| falls below this
 
 # Iterates beyond this size are treated as running off to infinity.

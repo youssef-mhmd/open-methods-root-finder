@@ -119,3 +119,33 @@ In PRD §7 priority order:
 
 **Done when:** pressing Make Video in the app (and in the exe) produces the videos of the current inputs.
 
+## M12: Course brief (Math 3) gaps
+
+- [x] Checked the app against the Math 3 project brief (Open Methods topic: code, comparison, GUI)
+- [x] `core/analysis.py`: `evaluations` (function evaluations per run) and `discuss`, a written comparison of accuracy, iterations, efficiency and convergence built from the real results
+- [x] Comparison table: new "f evaluations" column
+- [x] New **Discussion** tab and a Discussion page in the PDF report (when two or more methods ran)
+- [x] Tests for the discussion, the evaluation counts, the tab and the report page count
+- [x] Examples fill every input (method Compare all, x0, x(-1) as the bisection interval, δ, tolerance, max iterations). All eight examples converge with all four methods
+- [x] `docs/Discussion Questions.pdf`: likely discussion questions with short answers
+
+**Done when:** solving with Both or Compare all shows the written comparison in the Discussion tab and the PDF report.
+
+## M13: Iteration limit and layout
+
+- [x] Default max iterations 50 → 500: slow but valid cases (Modified Secant on repeated roots, Newton from a far start) now converge; fast runs still stop early
+- [x] Result box tip when a method runs out of iterations
+- [x] Input panel split into Function, Method and Parameters sections with aligned labels and even spacing; action buttons in equal-width columns
+- [x] One-line formula preview (x³ − 2·x − 5) instead of SymPy's two-line pretty print; the typing hint shows while f(x) is empty
+- [x] Result box is a scrollable read-only text, so the summary of four methods is never cut off
+- [x] Plot legend moved outside the axes so it never covers the curve
+
+**Done when:** the window shows every section without clipping at the default size, and custom functions that need more than 50 steps converge with the default settings.
+
+## M14: Suggested settings for custom functions
+
+- [x] `core/suggest.py`: `suggest_settings` scans for roots (widening to ±100 and ±1000), drops poles, orders roots by distance from 0, tries round off-centre intervals first, runs all four methods and keeps the first pair (x(-1), x0) on which they all converge to the root; repeated roots (no sign change) get Newton/Secant settings and a note that Bisection cannot be used
+- [x] Typing a new f(x) fills the suggested settings automatically, unless the user typed the starting values; **Suggest settings** again moves to the next root
+- [x] Tests: `tests/test_suggest.py` (16 typical functions: every method converges with the suggestion) and app tests for auto-fill, not overwriting user values, cycling roots and repeated roots
+
+**Done when:** typing any function with a real root and pressing Solve with Compare all converges with every method, without editing the parameters.

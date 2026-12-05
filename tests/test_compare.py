@@ -9,14 +9,15 @@ CUBIC = parse_function("x**3 - 2*x - 5")
 def test_comparison_has_one_row_per_method():
     results = [newton(CUBIC, 2.0), secant(CUBIC, 2.0, 3.0)]
     rows = comparison_rows(results, decimals=4)
-    assert COMPARE_COLUMNS == ("Method", "Status", "Iterations", "Root", "Final error (%)", "Order p", "Time (ms)")
+    assert COMPARE_COLUMNS == ("Method", "Status", "Iterations", "Root", "Final error (%)", "Order p", "f evaluations", "Time (ms)")
     assert [r[0] for r in rows] == ["Newton-Raphson", "Secant"]
     newton_row = rows[0]
     assert newton_row[1] == "Converged"
     assert newton_row[2] == str(len(results[0].iterations))
     assert newton_row[3] == "2.0946"
     assert 1.7 < float(newton_row[5]) < 2.3
-    assert newton_row[6] == f"{results[0].elapsed_ms:.3f}"
+    assert newton_row[6] == str(2 * len(results[0].iterations))
+    assert newton_row[7] == f"{results[0].elapsed_ms:.3f}"
 
 
 def test_failed_method_shows_failed_and_dash_root():
