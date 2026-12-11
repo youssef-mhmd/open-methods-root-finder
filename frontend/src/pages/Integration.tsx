@@ -98,7 +98,7 @@ export function Integration({ active }: { active: boolean }) {
             <h2>Integral</h2>
             <ExampleSelect examples={EXAMPLES} value={example} onPick={pick} />
             <TextField label="f(x)" value={form.function} onChange={set("function")} placeholder="e^(-x^2)" hint="e.g.  x^2 + 1   sin(x)/x   sqrt(x)   e^x" />
-            <div className="params">
+            <div className="params three">
               <TextField label="a (from)" value={form.a} onChange={set("a")} placeholder="0" />
               <TextField label="b (to)" value={form.b} onChange={set("b")} placeholder="1" />
               <TextField label="n (panels)" value={form.n} onChange={set("n")} placeholder="4" />

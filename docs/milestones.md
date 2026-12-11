@@ -180,3 +180,12 @@ In PRD §7 priority order:
 
 **Done when:** every topic's examples give the textbook answers on the page, and `uv run pytest` passes.
 
+
+## M18: Spacing and layout pass
+
+- [x] One spacing scale for the whole page (`--s1` … `--s10`, 4px steps) plus `--gutter` and `--pad`, which shrink on smaller screens
+- [x] More room between sections and inside cards, forms and tables; the form's sections and buttons separated by the same rule; readable line lengths for the page lead and the discussion
+- [x] Field labels and inputs line up in the two- and three-column rows (a, b and n on one row on the integration page)
+- [x] Layout steps down at 1200px (narrower form), 1040px (form above the results) and 900px (topics in a row at the top); charts fit screens down to 260px wide
+
+**Done when:** every page reads with even spacing in light and dark mode on wide and narrow screens.

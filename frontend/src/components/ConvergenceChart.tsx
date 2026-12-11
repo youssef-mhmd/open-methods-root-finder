@@ -19,7 +19,7 @@ export function ConvergenceChart({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(320, entry.contentRect.width)));
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(260, entry.contentRect.width)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
