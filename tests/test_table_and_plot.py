@@ -1,10 +1,10 @@
-"""Pure helpers behind the GUI panels: no window needed."""
+"""Iteration tables and plot helpers: the pure code behind the web page."""
 
 from methods_root_finder.core.newton import newton
 from methods_root_finder.core.parser import parse_function
 from methods_root_finder.core.secant import secant
-from methods_root_finder.gui.plot_panel import plot_window, step_lines
-from methods_root_finder.gui.table_panel import NEWTON_COLUMNS, SECANT_COLUMNS, table_rows
+from methods_root_finder.utils.plotting import plot_window, step_lines
+from methods_root_finder.utils.formatting import NEWTON_COLUMNS, SECANT_COLUMNS, table_rows
 
 CUBIC = parse_function("x**3 - 2*x - 5")
 

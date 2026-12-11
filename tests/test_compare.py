@@ -1,7 +1,7 @@
 from methods_root_finder.core.newton import newton
 from methods_root_finder.core.parser import parse_function
 from methods_root_finder.core.secant import secant
-from methods_root_finder.gui.compare_panel import COMPARE_COLUMNS, comparison_rows, error_series
+from methods_root_finder.utils.compare import COMPARE_COLUMNS, comparison_rows, error_series
 
 CUBIC = parse_function("x**3 - 2*x - 5")
 

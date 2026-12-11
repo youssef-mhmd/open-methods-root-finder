@@ -1,7 +1,7 @@
 from methods_root_finder.core.bisection import bisection
 from methods_root_finder.core.modified_secant import modified_secant
 from methods_root_finder.core.parser import parse_function
-from methods_root_finder.gui.plot_panel import step_lines
+from methods_root_finder.utils.plotting import step_lines
 from methods_root_finder.utils.formatting import BISECTION_COLUMNS, MODIFIED_SECANT_COLUMNS, table_rows
 
 CUBIC = parse_function("x**3 - 2*x - 5")

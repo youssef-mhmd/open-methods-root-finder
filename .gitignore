@@ -16,3 +16,6 @@ wheels/
 media/
 # make_video.py default output
 /videos/
+
+# Frontend dependencies
+frontend/node_modules/

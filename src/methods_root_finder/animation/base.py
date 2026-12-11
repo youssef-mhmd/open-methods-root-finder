@@ -21,7 +21,7 @@ from methods_root_finder.animation.problem import METHODS, Problem, Range, fit_v
 
 Text.set_default(font="Segoe UI")
 
-# The app's plot colours (matplotlib's tab: palette, see gui/plot_panel.py METHOD_COLORS).
+# The method colours used in the videos (matplotlib's tab: palette).
 METHOD_COLORS = {
     "Newton-Raphson": ManimColor("#ff7f0e"),
     "Secant": ManimColor("#2ca02c"),

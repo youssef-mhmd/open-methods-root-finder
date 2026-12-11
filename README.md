@@ -1,23 +1,24 @@
 # Open Methods Root Finder
 
-A desktop app that finds a root of f(x) = 0 with the **Newton-Raphson** and **Secant** open methods. It shows every iteration in a table, draws the tangent or secant lines on a plot of f(x), and compares how fast the methods converge. Modified Secant and Bisection are also included for comparison.
+A web app that finds a root of f(x) = 0 with the **Newton-Raphson** and **Secant** open methods. It shows every iteration in a table, draws the tangent or secant lines on a plot of f(x), and compares how fast the methods converge. Modified Secant and Bisection are also included for comparison.
 
-![Newton-Raphson and Secant on x³ − 2x − 5](docs/screenshots/newton-vs-secant.png)
+## Run it
 
-## Install and run
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It installs the right Python and the packages for you. The same command works on Windows, macOS and Linux:
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/). uv downloads the right Python version and the dependencies for you.
-
-```sh
-uv sync                      # one-time: create the environment
-uv run methods-root-finder   # start the app
+```
+uv run main.py
 ```
 
-Tkinter comes with the standard Windows and macOS Python builds that uv installs. On Linux, if Tk is missing, install your distribution's `python3-tk` package.
+Then open http://127.0.0.1:8000 (it should open in your browser by itself). Press Ctrl+C to stop.
+
+The web page is already built and saved in the repo, so you don't need Node.js to run it.
+
+On Linux, the first run builds the Manim text library from source. If it stops with a `pangocairo` error, install the build packages once (Debian/Ubuntu: `sudo apt install libpango1.0-dev libcairo2-dev pkg-config`) and run the command again. Windows and macOS need nothing extra.
 
 ## Using the app
 
-1. Type a function in **f(x)**, or pick one from **Example**. An example fills in every input (method, starting values, interval, tolerance) so it works with all four methods. Every example converges with every method. When you type your own f(x), the app suggests settings for it: it finds the roots (widening the search to ±1000 if needed), tries round starting values around the root nearest 0, runs all four methods on them and fills in x0, x(-1) and max iterations so that every method converges. Press **Suggest settings** again for the next root. Values you typed yourself are never replaced. For a repeated root such as (x−1)², where f does not change sign, it says Bisection cannot be used and switches to Both (compare). A preview of the formula and the automatic derivative f'(x) appear below it. Tick **Edit** to type your own f'(x).
+1. Type a function in **f(x)**, or pick one from **Example**. The buttons under the box (x², √, |x|, sin, π, ...) insert at the cursor or wrap the selected text. An example fills in every input (method, starting values, interval, tolerance) so it works with all four methods. Every example converges with every method. When you type your own f(x), the app suggests settings for it: it finds the roots (widening the search to ±1000 if needed), tries round starting values around the root nearest 0, runs all four methods on them and fills in x0, x(-1) and max iterations so that every method converges. Press **Suggest settings** again for the next root. Values you typed yourself are never replaced. For a repeated root such as (x−1)², where f does not change sign, it says Bisection cannot be used and switches to Both (compare). A preview of the formula and the automatic derivative f'(x) appear below it. Tick **Edit** to type your own f'(x).
 2. Choose a method and fill in its starting values:
 
    | Method | Needs |
@@ -29,22 +30,16 @@ Tkinter comes with the standard Windows and macOS Python builds that uv installs
    | Both (compare) | Newton-Raphson and Secant |
    | Compare all | all four methods (x(-1) doubles as a, x0 as b) |
 
-3. Press **Solve** (or Enter). The **Iterations** tab has one table per method, with the last row highlighted. The **Result** box shows the root, f(root), number of iterations, final error and estimated order of convergence.
+3. Press **Solve** (or Enter). A card per method shows the root, f(root), number of iterations, final error and estimated order of convergence. The plot draws f(x) with every tangent, secant line or halving step; scroll to zoom, drag to move and double-click to fit. The **Iterations** tab has one table per method, with the last row highlighted. When a method converges, the digits of x(i+1) that already match the root are in full ink and the rest are greyed out, so you can watch the correct digits grow.
 4. The **Comparison** tab lists the methods side by side and plots error against iteration on a log scale. On that chart Newton's quadratic convergence and Secant's superlinear convergence show up as differently steep lines. The table also counts function evaluations (Newton needs f and f′ each step, Secant only one new f), which is a fairer measure of cost than the run time. The **Discussion** tab explains the comparison in words: accuracy, number of iterations, efficiency and convergence for the current inputs. The PDF report includes it as a page.
 
-![All four methods on exp(−x) − x](docs/screenshots/compare-all.png)
+**Watching a method work:** **Next step** adds one iteration at a time to the table and the plot. **Play** runs through the steps on a timer. Changing any input starts the steps from the beginning.
 
-**Not sure where to start?** Enter a range under **Scan … to …** and press **Suggest guesses**. The app looks for sign changes of f in that range and fills x(-1) and x0 with the first one it finds.
+**Export:** **Export CSV** downloads every iteration at full precision. With several methods, all of them go into one file, with a `Method` column and blank cells where a column does not apply. For Bisection, the `x(i-1)` and `x(i)` columns hold a and b. **Save plot** downloads a PNG in the theme you are using. **Report PDF** downloads the inputs, the result summary, both charts and every iteration table.
 
-**Watching a method work:** **Next Step** adds one iteration at a time to the table and the plot. **▶ Play** runs through the steps on a timer. Changing any input starts the steps from the beginning.
+**Make a video:** **Make video** turns the current inputs into a Manim animation of the method: tangents or secant lines, the iteration table filling in, and the result or failure message. Pick **Fast (480p)**, **Medium (720p)** or **High (1080p)** next to it. The page stays usable while it renders (a few seconds at 480p). The videos are saved under `Videos/Open Methods Root Finder/<date time>/` and play in a **Videos** tab; **Open folder** shows them on your computer. **Both** makes Newton, Secant and a comparison video, and **Compare all** makes one per method plus the comparison and convergence-order videos.
 
-![Step mode in dark theme: Newton cycling between 0 and 1](docs/screenshots/dark-step-mode.png)
-
-**Export:** **Export CSV** saves every iteration at full precision. With several methods, all of them go into one file, with a `Method` column and blank cells where a column does not apply. For Bisection, the `x(i-1)` and `x(i)` columns hold a and b. **Save Plot** writes a PNG. **Report PDF** writes the inputs, the result summary, both charts and every iteration table.
-
-**Make a video:** **🎬 Make Video** turns the current inputs into a Manim animation of the method: tangents or secant lines, the iteration table filling in, and the result or failure message. Pick **Fast (480p)**, **Medium (720p)** or **High (1080p)** next to it. The window stays usable while it renders (about 7 s at 480p). The videos are saved under `Videos/Open Methods Root Finder/<date time>/` and open when ready; **📂 Open folder** shows them. **Both** makes Newton, Secant and a comparison video, and **Compare all** makes one per method plus the comparison and convergence-order videos.
-
-**Shortcuts:** Enter = Solve, Ctrl+S = Export CSV, Ctrl+L = Clear. **Dark mode** is in the top right corner.
+**Shortcuts:** Enter = Solve, Ctrl+S = Export CSV, Ctrl+L = Clear. The theme switch in the top right picks System, Light or Dark and is remembered. System follows your computer's setting.
 
 ### Writing functions
 
@@ -58,7 +53,7 @@ The app never passes your text to `eval()`. It first rejects any character outsi
 
 ### Stopping rules and messages
 
-A method stops when the approximate relative error |(x_new − x_old) / x_new| × 100 is at most the tolerance (default 0.0001 %), when |f(x)| < 1e-12, or after the maximum number of iterations (default 500; if a method runs out, the Result box suggests what to change). Problems are reported instead of crashing the app:
+A method stops when the approximate relative error |(x_new − x_old) / x_new| × 100 is at most the tolerance (default 0.0001 %), when |f(x)| < 1e-12, or after the maximum number of iterations (default 500; if a method runs out, its card suggests what to change). Problems are reported instead of crashing the app:
 
 | Situation | Message |
 |---|---|
@@ -89,19 +84,17 @@ Manim videos of what the app does, in [`docs/videos/`](docs/videos/). They use t
 | [Zero derivative](docs/videos/ZeroDerivative.mp4) | x² − 4 at x0 = 0: the tangent is flat and never meets the axis. |
 | [Comparison](docs/videos/Comparison.mp4) | Error per iteration for all four methods, as in the Comparison tab. |
 | [Convergence order](docs/videos/ConvergenceOrder.mp4) | Correct digits per step: Newton doubles them, Secant grows by about 1.6×. |
-| [Auto-guess](docs/videos/AutoGuess.mp4) | The "Suggest guesses" scan sweeping for sign changes. |
+| [Auto-guess](docs/videos/AutoGuess.mp4) | The sign-change scan behind **Suggest settings**. |
 
 ### Make videos of your own function
 
-The **🎬 Make Video** button does this from the app. The same renderer is also a command, with the same inputs:
+The **Make video** button does this from the app. The same renderer is also a command, with the same inputs:
 
 ```sh
 uv run methods-root-finder-video "cos x = x" --x0 1
 uv run methods-root-finder-video "x³ − 2x − 5" -m newton secant --x0 3 --x1 1
 uv run methods-root-finder-video "e^-x - x" -m all --quality high --open
 ```
-
-The exe accepts the same options after `--make-video`, e.g. `OpenMethodsRootFinder.exe --make-video "cos x = x" --x0 1`.
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -124,31 +117,28 @@ The demo videos above can be re-rendered with `uv run manim -qm -a src/methods_r
 ## Development
 
 ```sh
-uv run pytest                                    # all tests (the GUI tests open a hidden Tk window)
+uv run pytest                                    # all tests
 uv run pytest tests/test_newton.py -k cycling    # a single test
 ```
 
-The tests include every case in the PRD's test table, plus a cross-check against `scipy.optimize`.
+The tests include every case in the PRD's test table, a cross-check against `scipy.optimize`, and tests of the web API.
 
 Code layout (`src/methods_root_finder/`):
 
-- `core/`: the math, with no GUI code. Contains the parser, the four methods, the examples, and the analysis helpers (convergence order, sign-change scan, step mode).
-- `gui/`: the Tkinter window: input panel, plot, tables, comparison, theme.
-- `utils/`: number formatting and CSV/PNG/PDF export.
+- `core/`: the math, with no web or GUI code. Contains the parser, the four methods, the examples, and the analysis helpers (convergence order, sign-change scan, step mode, suggested settings).
+- `utils/`: number formatting, the comparison table, plot helpers and CSV/PNG/PDF export.
+- `web/`: `server.py` is the FastAPI server (a JSON API plus the built page), `inputs.py` reads and checks the form. `web/static/` is the built page (made by `npm run build`, committed).
+- `animation/`: the Manim code: `problem.py` (inputs and axis fitting, no Manim), `base.py` (shared scene layout), `scenes.py` (one class per video), `render.py` (parallel rendering, used by the Make video button) and `cli.py` (the `methods-root-finder-video` command).
 
-`animation/` holds the Manim code: `problem.py` (inputs and axis fitting, no Manim), `base.py` (shared scene layout), `scenes.py` (one class per video), `render.py` (parallel rendering, used by the app's button) and `cli.py` (the `methods-root-finder-video` command).
-
-The full specification is in [`docs/PRD - Open Methods Root Finder.md`](docs/PRD%20-%20Open%20Methods%20Root%20Finder.md), and progress is tracked in [`docs/milestones.md`](docs/milestones.md).
-
-### Standalone executable
+`main.py` at the top starts the server. `frontend/` is the page source: React, TypeScript and Vite. To change the page you need Node.js:
 
 ```sh
-uv run pyinstaller --noconfirm --clean --onefile --windowed --name OpenMethodsRootFinder \
-    --distpath dist --workpath build --specpath build \
-    --collect-all manim --collect-all manimpango --collect-all cairo --collect-all av \
-    --collect-all pathops --collect-all moderngl --collect-all glcontext \
-    --collect-all mapbox_earcut --collect-all screeninfo \
-    --exclude-module scipy --exclude-module pytest packaging/run_app.py
+cd frontend
+npm install
+npm run dev      # live-reloading page on http://localhost:5173, keep `uv run main.py` running for the API
+npm run build    # writes the finished page into src/methods_root_finder/web/static
 ```
 
-This writes `dist/OpenMethodsRootFinder.exe` (about 130 MB on Windows, Manim included so **Make Video** works), which runs without Python installed. Build on each operating system you want to support: PyInstaller does not cross-compile.
+The interface design follows the [unslop](https://github.com/heydamir/unslop) guidelines by Damir Sokolovsky (CC BY 4.0).
+
+The full specification is in [`docs/PRD - Open Methods Root Finder.md`](docs/PRD%20-%20Open%20Methods%20Root%20Finder.md), and progress is tracked in [`docs/milestones.md`](docs/milestones.md).

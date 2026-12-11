@@ -149,3 +149,16 @@ In PRD §7 priority order:
 - [x] Tests: `tests/test_suggest.py` (16 typical functions: every method converges with the suggestion) and app tests for auto-fill, not overwriting user values, cycling roots and repeated roots
 
 **Done when:** typing any function with a real root and pressing Solve with Compare all converges with every method, without editing the parameters.
+
+## M15: Web app instead of the desktop window
+
+- [x] `uv run main.py` starts a FastAPI server on http://127.0.0.1:8000 and opens the page in the browser; same command on Windows, macOS and Linux
+- [x] New React + TypeScript + Vite page in `frontend/`, built into `src/methods_root_finder/web/static/` and committed, so running needs no Node.js
+- [x] The page covers everything the Tk window did: examples, f(x) keypad, live preview, automatic or edited f'(x), auto-suggested settings, all six method options, Solve, Next step, Play, Clear, result cards, zoomable plot with the steps drawn on it, Iterations / Comparison / Discussion tabs, decimal places, CSV/PNG/PDF export, Make video with a Videos tab, Enter / Ctrl+S / Ctrl+L
+- [x] Dark mode follows the system, with a remembered System / Light / Dark switch; saved plots use the theme on screen
+- [x] Design follows the unslop guidelines (direction in `frontend/src/styles.css`); new touch: the digits of x(i+1) that already match the root are in full ink
+- [x] `core/` math unchanged. Moved without Tk: `gui/plot_panel.py` helpers to `utils/plotting.py`, `gui/compare_panel.py` helpers to `utils/compare.py`, form reading and `run_methods` to `web/inputs.py`
+- [x] Removed: `gui/`, `packaging/run_app.py` and the PyInstaller dev dependency, `tests/test_app.py` (Tk window), the desktop screenshots
+- [x] Tests: `tests/test_web.py` drives the API (every method option, every example, step mode, errors, suggestions, exports, video jobs); `test_gui_logic.py` renamed to `test_table_and_plot.py`
+
+**Done when:** `uv run main.py` opens the page, and solving every example with Compare all converges with every method.
