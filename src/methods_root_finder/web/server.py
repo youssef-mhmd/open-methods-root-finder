@@ -391,7 +391,25 @@ if (STATIC_DIR / "assets").is_dir():
 
 
 HOST = "127.0.0.1"
-PORT = 8000
+# Each of my web apps has its own port, so they can run at the same time:
+# call-center-queue 8001, open-methods-root-finder 8002, census-income-ml 8003.
+PORT = 8002
+
+
+def port_in_use(host: str, port: int) -> bool:
+    """True if another program is already using this address."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        if s.connect_ex((host, port)) == 0:  # something answered: a server is running there
+            return True
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((host, port))
+        except OSError:
+            return True
+    return False
 
 
 def run(open_browser: bool = True) -> None:
@@ -401,6 +419,14 @@ def run(open_browser: bool = True) -> None:
     import uvicorn
 
     url = f"http://{HOST}:{PORT}"
+    if port_in_use(HOST, PORT):
+        # Stop here instead of opening the browser on whatever is already using the port.
+        print(
+            f"Port {PORT} is already in use, so {TITLE} can't start.\n"
+            f"Another program (maybe this app in another terminal) is running at {url}.\n"
+            f"Stop it with Ctrl+C in its terminal, then run  uv run main.py  again."
+        )
+        sys.exit(1)
     print(f"{TITLE} running at {url}  (Ctrl+C to stop)")
     if open_browser:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()

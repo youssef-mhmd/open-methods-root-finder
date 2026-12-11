@@ -13,7 +13,7 @@ A web app (FastAPI backend, React page) that finds roots of f(x) = 0 with the op
 The PRD assumes top-level `main.py`, `core/`, `gui/` and `utils/`. This repo instead uses a uv src layout (`uv_build`, `requires-python >=3.15`): everything lives under `src/methods_root_finder/`, and the desktop `gui/` was replaced by `web/` (M15). SciPy (cross-check tests) and httpx2 (FastAPI's test client) are dev-only dependencies.
 
 ```sh
-uv run main.py                                  # run the web app on http://127.0.0.1:8000 (or: uv run methods-root-finder)
+uv run main.py                                  # run the web app on http://127.0.0.1:8002 (or: uv run methods-root-finder)
 uv run pytest                                   # all tests
 uv run pytest tests/test_newton.py::test_cycling_does_not_converge   # single test
 ```

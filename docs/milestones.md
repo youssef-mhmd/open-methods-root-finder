@@ -162,3 +162,10 @@ In PRD §7 priority order:
 - [x] Tests: `tests/test_web.py` drives the API (every method option, every example, step mode, errors, suggestions, exports, video jobs); `test_gui_logic.py` renamed to `test_table_and_plot.py`
 
 **Done when:** `uv run main.py` opens the page, and solving every example with Compare all converges with every method.
+
+## M16: Own port
+
+- [x] The app runs on http://127.0.0.1:8002 (not 8000), so it can run at the same time as the user's other web apps (call-center-queue on 8001, census-income-ml on 8003)
+- [x] If port 8002 is already in use, `uv run main.py` prints a message naming the port and stops, instead of opening the browser on another app
+
+**Done when:** the root finder and the call center queue run side by side, each on its own address.

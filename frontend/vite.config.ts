@@ -10,7 +10,7 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
-    // `npm run dev` forwards API calls to the Python server on port 8000
-    proxy: { "/api": "http://127.0.0.1:8000" },
+    // `npm run dev` forwards API calls to the Python server on port 8002
+    proxy: { "/api": "http://127.0.0.1:8002" },
   },
 });
