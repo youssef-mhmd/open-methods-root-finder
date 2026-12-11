@@ -1,6 +1,16 @@
-# Open Methods Root Finder
+# Numerical Methods
 
-A web app that finds a root of f(x) = 0 with the **Newton-Raphson** and **Secant** open methods. It shows every iteration in a table, draws the tangent or secant lines on a plot of f(x), and compares how fast the methods converge. Modified Secant and Bisection are also included for comparison.
+A web app for a numerical methods course. It covers seven topics, each on its own page, and shows the working behind every answer: iteration tables, worked steps and plots.
+
+1. **Interpolation:** Newton's divided difference and Lagrange
+2. **Solving nonlinear equations:** Bisection
+3. **Open methods:** Secant and Newton-Raphson (plus Modified Secant)
+4. **Numerical integration:** the trapezoidal rule and Simpson's 1/3 rule
+5. **Solving systems of linear equations:** Jacobi and Gauss-Seidel
+6. **LU decomposition**
+7. **Curve fitting:** a straight line, a polynomial, and the exponential and power models
+
+Each method is written out step by step in plain Python in `src/methods_root_finder/core/`, one file per topic, so the code reads like the textbook. NumPy and SciPy do none of the methods' work.
 
 ## Run it
 
@@ -16,11 +26,27 @@ This app always uses port 8002, so it can run next to my other web apps (the cal
 
 The web page is already built and saved in the repo, so you don't need Node.js to run it.
 
-On Linux, the first run builds the Manim text library from source. If it stops with a `pangocairo` error, install the build packages once (Debian/Ubuntu: `sudo apt install libpango1.0-dev libcairo2-dev pkg-config`) and run the command again. Windows and macOS need nothing extra.
-
 ## Using the app
 
-1. Type a function in **f(x)**, or pick one from **Example**. The buttons under the box (x², √, |x|, sin, π, ...) insert at the cursor or wrap the selected text. An example fills in every input (method, starting values, interval, tolerance) so it works with all four methods. Every example converges with every method. When you type your own f(x), the app suggests settings for it: it finds the roots (widening the search to ±1000 if needed), tries round starting values around the root nearest 0, runs all four methods on them and fills in x0, x(-1) and max iterations so that every method converges. Press **Suggest settings** again for the next root. Values you typed yourself are never replaced. For a repeated root such as (x−1)², where f does not change sign, it says Bisection cannot be used and switches to Both (compare). A preview of the formula and the automatic derivative f'(x) appear below it. Tick **Edit** to type your own f'(x).
+Pick a topic in the sidebar on the left. Every page works the same way: fill in the inputs on the left (or choose an **Example** to load a worked one from the textbook), press the button under them or **Enter**, and the answer, the working and a plot appear on the right. **Ctrl+L** clears the page. In a box with several lines, such as the matrix A, Enter starts a new line, so use **Ctrl+Enter** there. **Decimal places** above each table changes how many digits are shown. Switching topics keeps what you typed on each page. The theme switch at the bottom of the sidebar picks System, Light or Dark and is remembered.
+
+Numbers in a list can be split by commas or spaces. A matrix is typed one row per line.
+
+### 1. Interpolation
+
+Enter the x and y values of the data points and the x to estimate. Choose **Newton's divided difference**, **Lagrange** or **Both (compare)**. Both methods build the same polynomial of degree n − 1 through the n points, so they give the same estimate.
+
+- The cards show the estimate and the polynomial in each method's own form. The panel below shows it multiplied out and plots it through the points, with the estimate marked.
+- **Newton's divided difference:** the divided difference table (the top entry of each column is a coefficient b0, b1, …) and the terms that add up to the estimate.
+- **Lagrange:** each basis polynomial L(i)(x) at the chosen x and y(i)·L(i)(x). The L(i) always add up to 1.
+
+### 2. Nonlinear equations: Bisection
+
+Enter f(x) and an interval [a, b] where f(a) and f(b) have opposite signs. The method halves the interval each step and keeps the half that still holds the root. It shares the root-finding page described below, with the method fixed to Bisection.
+
+### 3. Open methods: Secant and Newton-Raphson
+
+1. Type a function in **f(x)**, or pick one from **Example**. The buttons under the box (x², √, |x|, sin, π, ...) insert at the cursor or wrap the selected text. An example fills in every input (method, starting values, interval, tolerance) so it works with all four methods. Every example converges with every method. When you type your own f(x), the app suggests settings for it: it finds the roots (widening the search to ±1000 if needed), tries round starting values around the root nearest 0, runs all four methods on them and fills in x0, x(-1) and max iterations so that every method converges. Press **Suggest settings** again for the next root. Values you typed yourself are never replaced. For a repeated root such as (x−1)², where f does not change sign, it says Bisection cannot be used (and switches Compare all to Both). A preview of the formula and the automatic derivative f'(x) appear below it. Tick **Edit** to type your own f'(x).
 2. Choose a method and fill in its starting values:
 
    | Method | Needs |
@@ -28,9 +54,8 @@ On Linux, the first run builds the Manim text library from source. If it stops w
    | Newton-Raphson | x0 |
    | Secant | x(-1) and x0 |
    | Modified Secant | x0 and the perturbation fraction δ (default 0.01) |
-   | Bisection | an interval [a, b] where f changes sign |
    | Both (compare) | Newton-Raphson and Secant |
-   | Compare all | all four methods (x(-1) doubles as a, x0 as b) |
+   | Compare all | all four methods, Bisection included (x(-1) doubles as a, x0 as b) |
 
 3. Press **Solve** (or Enter). A card per method shows the root, f(root), number of iterations, final error and estimated order of convergence. The plot draws f(x) with every tangent, secant line or halving step; scroll to zoom, drag to move and double-click to fit. The **Iterations** tab has one table per method, with the last row highlighted. When a method converges, the digits of x(i+1) that already match the root are in full ink and the rest are greyed out, so you can watch the correct digits grow.
 4. The **Comparison** tab lists the methods side by side and plots error against iteration on a log scale. On that chart Newton's quadratic convergence and Secant's superlinear convergence show up as differently steep lines. The table also counts function evaluations (Newton needs f and f′ each step, Secant only one new f), which is a fairer measure of cost than the run time. The **Discussion** tab explains the comparison in words: accuracy, number of iterations, efficiency and convergence for the current inputs. The PDF report includes it as a page.
@@ -39,11 +64,9 @@ On Linux, the first run builds the Manim text library from source. If it stops w
 
 **Export:** **Export CSV** downloads every iteration at full precision. With several methods, all of them go into one file, with a `Method` column and blank cells where a column does not apply. For Bisection, the `x(i-1)` and `x(i)` columns hold a and b. **Save plot** downloads a PNG in the theme you are using. **Report PDF** downloads the inputs, the result summary, both charts and every iteration table.
 
-**Make a video:** **Make video** turns the current inputs into a Manim animation of the method: tangents or secant lines, the iteration table filling in, and the result or failure message. Pick **Fast (480p)**, **Medium (720p)** or **High (1080p)** next to it. The page stays usable while it renders (a few seconds at 480p). The videos are saved under `Videos/Open Methods Root Finder/<date time>/` and play in a **Videos** tab; **Open folder** shows them on your computer. **Both** makes Newton, Secant and a comparison video, and **Compare all** makes one per method plus the comparison and convergence-order videos.
+**Shortcuts:** Enter = Solve, Ctrl+S = Export CSV, Ctrl+L = Clear.
 
-**Shortcuts:** Enter = Solve, Ctrl+S = Export CSV, Ctrl+L = Clear. The theme switch in the top right picks System, Light or Dark and is remembered. System follows your computer's setting.
-
-### Writing functions
+#### Writing functions
 
 Use `x` as the variable. These are allowed:
 
@@ -53,7 +76,7 @@ Use `x` as the variable. These are allowed:
 
 The app never passes your text to `eval()`. It first rejects any character outside the allowed set, along with `__` and attribute dots. Then SymPy parses it with only `x` and the names above available, and no Python built-ins.
 
-### Stopping rules and messages
+#### Stopping rules and messages
 
 A method stops when the approximate relative error |(x_new − x_old) / x_new| × 100 is at most the tolerance (default 0.0001 %), when |f(x)| < 1e-12, or after the maximum number of iterations (default 500; if a method runs out, its card suggests what to change). Problems are reported instead of crashing the app:
 
@@ -69,52 +92,37 @@ A method stops when the approximate relative error |(x_new − x_old) / x_new| �
 
 The **order of convergence** p ≈ ln(e(i+1)/e(i)) / ln(e(i)/e(i-1)) is estimated from the last three step sizes. Expect about 2 for Newton, about 1.6 for Secant and 1 for Bisection. Very short runs give rough estimates.
 
-## Animations
+### 4. Numerical integration
 
-Manim videos of what the app does, in [`docs/videos/`](docs/videos/). They use the app's own solvers, so every point, line and number in them matches the Iterations table.
+Enter f(x), the limits a and b and the number of panels n, then choose the **Trapezoidal rule**, **Simpson's 1/3 rule** or **Both (compare)**. The step is h = (b − a) / n.
 
-![Newton-Raphson animation](docs/videos/newton-raphson.gif)
+- **Trapezoidal rule:** I ≈ (h/2)[f(x0) + 2f(x1) + … + 2f(x(n−1)) + f(xn)].
+- **Simpson's 1/3 rule:** I ≈ (h/3)[f(x0) + 4f(x1) + 2f(x2) + … + 4f(x(n−1)) + f(xn)]. It needs an even n.
 
-| Video | What it shows |
-|---|---|
-| [Newton-Raphson](docs/videos/NewtonRaphson.mp4) | The tangent at each x(i) meets the x axis at x(i+1). The iteration table fills in as it goes. |
-| [Secant](docs/videos/Secant.mp4) | The line through the last two points replaces the tangent. |
-| [Modified Secant](docs/videos/ModifiedSecant.mp4) | The slope comes from a small step δ·x. |
-| [Bisection](docs/videos/Bisection.mp4) | [a, b] halves every step, keeping the side where f changes sign. |
-| [Newton cycles](docs/videos/NewtonCycles.mp4) | x³ − 2x + 2 from x0 = 0 bounces between 0 and 1 forever. |
-| [Newton diverges](docs/videos/NewtonDiverges.mp4) | atan(x) from x0 = 1.5: each tangent overshoots further. |
-| [Zero derivative](docs/videos/ZeroDerivative.mp4) | x² − 4 at x0 = 0: the tangent is flat and never meets the axis. |
-| [Comparison](docs/videos/Comparison.mp4) | Error per iteration for all four methods, as in the Comparison tab. |
-| [Convergence order](docs/videos/ConvergenceOrder.mp4) | Correct digits per step: Newton doubles them, Secant grows by about 1.6×. |
-| [Auto-guess](docs/videos/AutoGuess.mp4) | The sign-change scan behind **Suggest settings**. |
+The plot shades the trapezoids or the parabolas each rule really adds up. The working table lists every x(i), f(x(i)), its weight and the weighted sum. When SymPy can work out the integral to high precision, the page shows it as the exact value and gives each rule's percent error against it.
 
-### Make videos of your own function
+### 5. Systems of linear equations: Jacobi and Gauss-Seidel
 
-The **Make video** button does this from the app. The same renderer is also a command, with the same inputs:
+Enter the matrix A (one row per line), b, and optionally a starting guess x(0) (zeros if empty). Choose **Jacobi**, **Gauss-Seidel** or **Both (compare)**. Jacobi works out every new xᵢ from the previous guess only; Gauss-Seidel uses each new xᵢ as soon as it has it, so it usually needs fewer iterations.
 
-```sh
-uv run methods-root-finder-video "cos x = x" --x0 1
-uv run methods-root-finder-video "x³ − 2x − 5" -m newton secant --x0 3 --x1 1
-uv run methods-root-finder-video "e^-x - x" -m all --quality high --open
-```
+The iteration table shows every x and its approximate relative error εᵢ = |(xᵢ new − xᵢ old) / xᵢ new| × 100 %. A method stops when every εᵢ is at most the tolerance (default 0.0001 %) or after the maximum number of iterations (default 100). The chart plots the largest error at each iteration on a log scale. If A is not diagonally dominant, the page says so, because then these methods may not converge. A zero on the diagonal or a diverging run is reported as a message.
 
-| Option | Meaning | Default |
+### 6. LU decomposition
+
+Enter A and b. Gauss elimination (without pivoting) turns A into the upper triangular U, and its multipliers m(ij) fill the lower triangular L, which has 1s on its diagonal, so A = LU. The page shows every elimination step, then L and U, then forward substitution Ly = b and back substitution Ux = y. A check gives the largest |Ax − b|. A zero pivot is reported as a message.
+
+### 7. Curve fitting
+
+Enter the x and y values and choose a model:
+
+| Model | Equation | How it is fitted |
 |---|---|---|
-| `"f(x)"` | the function, typed as in the app (`x²`, `√x`, `\|x\|`, `sin x`, `cos x = x`, ...) | required |
-| `-m`, `--method` | one or more of `newton`, `secant`, `modsecant`, `bisection`, `compare`, `order`, `autoguess`, or `all` | `newton` |
-| `--x0` | x0 (b for Bisection) | first sign change in `--scan` |
-| `--x1` | x(-1) for Secant, a for Bisection | first sign change in `--scan` |
-| `--derivative` | f'(x) to use instead of the automatic one | automatic |
-| `--delta`, `--tol`, `--max-iter` | Modified Secant δ, tolerance in %, iteration limit | as in the app |
-| `--scan FROM TO` | interval for the auto-guess scan and for missing guesses | `-10 10` |
-| `-q`, `--quality` | `low` 480p, `medium` 720p, `high` 1080p | `low` |
-| `--speed` | playback speed (1 = the demo pace) | `1.5` |
-| `-o`, `--out` | output folder | `videos` |
-| `--open` | open the videos when they are done | off |
+| Straight line | y = a0 + a1 x | least squares |
+| Polynomial | y = a0 + a1 x + … + am xᵐ | least squares: the normal equations are solved with this app's LU decomposition |
+| Exponential | y = a e^(bx) | ln y = ln a + b x is a straight line in x (needs y > 0) |
+| Power | y = a x^b | log y = log a + b log x is a straight line in log x (needs x > 0 and y > 0) |
 
-The axes fit your function, the starting values and the steps automatically. A method that runs away gets an arrow to the off-screen value, and failures end with the app's own message. Several methods render in parallel. On a typical PC one low-quality video takes about 7 s, and all seven about 11 s.
-
-The demo videos above can be re-rendered with `uv run manim -qm -a src/methods_root_finder/animation/scenes.py` (written to the git-ignored `media/`). No LaTeX is needed.
+The page shows the equation, r² (coefficient of determination), r, the standard error s(y/x), St and Sr, the working table with its sums, the formulas for a1 and a0 with the numbers filled in (or the normal equations for a polynomial), and the fitted curve over the data.
 
 ## Development
 
@@ -123,14 +131,13 @@ uv run pytest                                    # all tests
 uv run pytest tests/test_newton.py -k cycling    # a single test
 ```
 
-The tests include every case in the PRD's test table, a cross-check against `scipy.optimize`, and tests of the web API.
+The tests include every case in the PRD's test table, a cross-check against `scipy.optimize`, textbook answers for every new topic, and tests of the web API.
 
 Code layout (`src/methods_root_finder/`):
 
-- `core/`: the math, with no web or GUI code. Contains the parser, the four methods, the examples, and the analysis helpers (convergence order, sign-change scan, step mode, suggested settings).
+- `core/`: the math, with no web code. The parser, the four root-finding methods, their examples and analysis helpers (convergence order, sign-change scan, step mode, suggested settings), and one file per new topic: `interpolation.py`, `integration.py`, `linear_systems.py`, `lu.py` and `curve_fitting.py`.
 - `utils/`: number formatting, the comparison table, plot helpers and CSV/PNG/PDF export.
-- `web/`: `server.py` is the FastAPI server (a JSON API plus the built page), `inputs.py` reads and checks the form. `web/static/` is the built page (made by `npm run build`, committed).
-- `animation/`: the Manim code: `problem.py` (inputs and axis fitting, no Manim), `base.py` (shared scene layout), `scenes.py` (one class per video), `render.py` (parallel rendering, used by the Make video button) and `cli.py` (the `methods-root-finder-video` command).
+- `web/`: `server.py` is the FastAPI server (a JSON API plus the built page) and the root-finding endpoints, `inputs.py` reads and checks the root-finding form, and `topics.py` has the endpoints of the other topics. `web/static/` is the built page (made by `npm run build`, committed).
 
 `main.py` at the top starts the server. `frontend/` is the page source: React, TypeScript and Vite. To change the page you need Node.js:
 
@@ -143,4 +150,4 @@ npm run build    # writes the finished page into src/methods_root_finder/web/sta
 
 The interface design follows the [unslop](https://github.com/heydamir/unslop) guidelines by Damir Sokolovsky (CC BY 4.0).
 
-The full specification is in [`docs/PRD - Open Methods Root Finder.md`](docs/PRD%20-%20Open%20Methods%20Root%20Finder.md), and progress is tracked in [`docs/milestones.md`](docs/milestones.md).
+The original specification (the root-finding part) is in [`docs/PRD - Open Methods Root Finder.md`](docs/PRD%20-%20Open%20Methods%20Root%20Finder.md), and progress is tracked in [`docs/milestones.md`](docs/milestones.md).

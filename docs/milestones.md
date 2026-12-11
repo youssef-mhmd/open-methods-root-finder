@@ -169,3 +169,14 @@ In PRD §7 priority order:
 - [x] If port 8002 is already in use, `uv run main.py` prints a message naming the port and stops, instead of opening the browser on another app
 
 **Done when:** the root finder and the call center queue run side by side, each on its own address.
+
+## M17: Seven course topics, no videos
+
+- [x] Removed the Make video option: `animation/`, the `methods-root-finder-video` command, `docs/videos/`, the video endpoints and tab, `tests/test_animations.py` and the Manim dependency
+- [x] New methods in `core/`, one file per topic, in plain step-by-step Python: `interpolation.py` (Newton's divided difference, Lagrange), `integration.py` (trapezoidal, Simpson's 1/3), `linear_systems.py` (Jacobi, Gauss-Seidel), `lu.py` (LU decomposition with forward and back substitution), `curve_fitting.py` (straight line, polynomial, exponential and power by linearization). Existing root-finding code unchanged
+- [x] `web/topics.py`: one endpoint per topic, returning the answer and the working tables
+- [x] The page is now "Numerical Methods" with a sidebar of the seven topics; Bisection and the open methods share the root-finding page. Each new page has examples from the textbook, a result, the working (tables, elimination steps, sums) and a plot where it helps (interpolating polynomial through the points, shaded trapezoids or parabolas, error per iteration, fitted curve over the data)
+- [x] Tests against textbook answers for every new method, and API tests for every endpoint
+
+**Done when:** every topic's examples give the textbook answers on the page, and `uv run pytest` passes.
+

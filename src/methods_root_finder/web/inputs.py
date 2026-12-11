@@ -9,7 +9,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from ..animation.problem import Problem
 from ..core._common import DEFAULT_MAX_ITER, DEFAULT_TOL
 from ..core.analysis import convergence_order
 from ..core.bisection import bisection
@@ -162,10 +161,3 @@ def summary(result: Result, func: ParsedFunction, decimals: int, stepping: bool)
         lines.append(("order p", f"≈ {order:.3f}"))
     tip = MAX_ITER_TIP if not stepping and result.message.startswith("Did not converge") else None
     return {"status": status, "message": result.message, "lines": lines, "tip": tip}
-
-
-def video_problem(form: Form, inputs: SolveInputs) -> Problem:
-    """The form as an animation Problem (the text exactly as typed, for the video's title)."""
-    x_prev = inputs.x_prev if inputs.x_prev is not None else inputs.x0 - 1.0
-    return Problem(form.function.strip(), x0=inputs.x0, x_prev=x_prev, delta=inputs.delta, tol=inputs.tol,
-                   max_iter=inputs.max_iter, scan=scan_interval(form), derivative=form.derivative)

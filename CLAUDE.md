@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-A web app (FastAPI backend, React page) that finds roots of f(x) = 0 with the open methods **Newton-Raphson** and **Secant**, plus **Modified Secant** and a **Bisection** baseline for comparison. It shows every iteration in a table, plots f(x) with tangent/secant lines, compares convergence, and exports CSV/PNG/PDF. The spec is `docs/PRD - Open Methods Root Finder.md`. All milestones in `docs/milestones.md` are done. Record any new work there.
+A web app (FastAPI backend, React page) for a numerical methods course, titled "Numerical Methods" (the repo keeps its old name). The sidebar has seven topics: interpolation (Newton's divided difference, Lagrange), Bisection, the open methods (Newton-Raphson, Secant, Modified Secant), numerical integration (trapezoidal, Simpson's 1/3), iterative linear systems (Jacobi, Gauss-Seidel), LU decomposition and curve fitting (line, polynomial, exponential, power). The root-finding part shows every iteration, plots f(x) with tangent/secant lines, compares convergence and exports CSV/PNG/PDF. Its spec is `docs/PRD - Open Methods Root Finder.md`. All milestones in `docs/milestones.md` are done. Record any new work there.
 
 ## Tooling
 
@@ -18,24 +18,9 @@ uv run pytest                                   # all tests
 uv run pytest tests/test_newton.py::test_cycling_does_not_converge   # single test
 ```
 
-Manim animations live in `src/methods_root_finder/animation/` (Manim is a normal dependency):
+`tests/test_web.py` (root finding) and `tests/test_topics_web.py` (the other topics) drive the JSON API with FastAPI's `TestClient` (no server or browser). Each new core module has its own test file checked against textbook answers.
 
-```sh
-uv run manim -ql src/methods_root_finder/animation/scenes.py NewtonRaphson   # quick low-quality render of one scene
-uv run manim -qm -a src/methods_root_finder/animation/scenes.py         # every scene, 720p (copy to docs/videos/)
-```
-
-```sh
-uv run methods-root-finder-video "cos x = x" -m newton secant --x0 1   # custom inputs -> videos/
-```
-
-`animation/problem.py` has no Manim import: `Problem` (the app's inputs), `solve`, and `fit_view`, which frames the axes (iterates are added until one would stretch the range 6×, then the scene draws an arrow off-screen; the narrowest view is `MIN_SPAN`). `base.py` has `RootScene`, `MethodScene` (title, table, steps, end banner; subclasses implement `row` and `draw_step`) and `ProblemScene`. `scenes.py` only holds renderable scenes: the failure demos are `NewtonRaphson` subclasses with another `problem`. `render.py` (`make_videos`) subclasses a scene with the user's `Problem` and renders it with `tempconfig`, one process per video, each with its own `media_dir` (parallel renders clash on Manim's shared text cache). Both the web page's **Make video** button (`POST /api/video` in `web/server.py`: a background thread, the page polls `GET /api/video/{id}`) and `cli.py` call it. Because the workers are processes, `main()` calls `multiprocessing.freeze_support()` first.
-
-Scenes take all numbers from the real solvers. Labels use `Text` only (no `MathTex`/`Tex`, no axis `include_numbers`), because LaTeX is not installed. Base classes go in `animation/base.py`, since `manim -a` renders every `Scene` subclass defined in `scenes.py`. Functions passed to `axes.plot` must be plain closures, not bound methods: Manim deep-copies them, and a scene cannot be copied.
-
-`tests/test_web.py` drives the JSON API with FastAPI's `TestClient` (no server or browser).
-
-The page source is `frontend/` (React + TypeScript + Vite). `npm run build` writes it into `src/methods_root_finder/web/static/`, which is committed so running the app needs no Node.js. Rebuild and commit it after any frontend change. The design follows the unslop guidelines; the direction comment at the top of `frontend/src/styles.css` and its CSS variables (light and dark, method colours `--m-*`) are the source of truth for colours.
+The page source is `frontend/` (React + TypeScript + Vite). `App.tsx` is the shell (topic sidebar, hash routes like `#/lu`; a page stays mounted once opened so it keeps its state). `pages/` has one component per topic; Bisection and Open methods share `pages/RootFinder.tsx` (`variant`). `components/Page.tsx` holds the shared pieces (`useCalc` for one request's result/error/decimals, `useShortcuts` which only listens on the active page, tables, matrices), and `components/XYChart.tsx` draws the topic plots. `npm run build` writes it into `src/methods_root_finder/web/static/`, which is committed so running the app needs no Node.js. Rebuild and commit it after any frontend change. The design follows the unslop guidelines; the direction comment at the top of `frontend/src/styles.css` and its CSS variables (light and dark, method colours `--m-*`) are the source of truth for colours.
 
 ## Architecture
 
@@ -53,7 +38,14 @@ The page source is `frontend/` (React + TypeScript + Vite). `npm run build` writ
   - `convergence_order`: estimated from the last three step sizes.
   - `find_sign_changes`: the auto-guess scan; it skips poles and undefined points.
   - `truncate`: produces a result as it looks after k steps.
-- Web: `web/inputs.py` reads the form strings (`read` -> `SolveInputs`, same messages as the old desktop form), `run_methods` maps the method option (`newton`, `secant`, `modsecant`, `bisection`, `both`, `all`) to solver calls, and `summary` builds each method's result card. `web/server.py` has the endpoints: `/api/meta`, `/api/parse` (preview and automatic f'(x)), `/api/suggest`, `/api/solve` (results, comparison, discussion, plot data; `steps` reveals the first k iterations with `truncate` for Next step and Play), `/api/sample` (the curve after zoom or pan), `/api/export/csv|png|pdf` (downloads) and the video job endpoints. The page keeps no results of its own: every change (step, decimal places) asks `/api/solve` again.
+- Web: `web/inputs.py` reads the form strings (`read` -> `SolveInputs`, same messages as the old desktop form), `run_methods` maps the method option (`newton`, `secant`, `modsecant`, `bisection`, `both`, `all`) to solver calls, and `summary` builds each method's result card. `web/server.py` has the endpoints: `/api/meta`, `/api/parse` (preview and automatic f'(x)), `/api/suggest`, `/api/solve` (results, comparison, discussion, plot data; `steps` reveals the first k iterations with `truncate` for Next step and Play), `/api/sample` (the curve after zoom or pan), `/api/export/csv|png|pdf` (downloads). The page keeps no results of its own: every change (step, decimal places) asks `/api/solve` again.
 - Plots and theme: the page draws its own SVG charts (`frontend/src/components/`). `utils/plotting.py` makes the matplotlib figures for the PNG and PDF exports, in `LIGHT` or `DARK` colours to match the page.
 - Export: `utils/export.py`. `write_csv` puts every method into one CSV, with the union of the methods' columns and full-precision floats. `write_report` writes the PDF: a summary page, the given figures, then table pages. The server writes them to a temporary file and returns it as a download.
 - Acceptance (PRD §14): roots match the PRD §12 table to 6 decimal places. Those cases are in `tests/test_newton.py` and `tests/test_secant.py`. Bisection's accuracy is tied to its tolerance, so it is tested separately.
+- Course topics (each in plain Python with loops, commented step by step like the textbook; **no NumPy/SciPy solver does the method**, so a student can read and explain it):
+  - `core/interpolation.py`: `divided_difference_table`, `newton_interpolate`, `lagrange_basis`, `lagrange_interpolate`.
+  - `core/integration.py`: composite `trapezoidal` and `simpson` (1/3, even n); both return the nodes, weights and weighted sum for the working table.
+  - `core/linear_systems.py`: `jacobi` and `gauss_seidel` share `_iterate`; stop when every approximate relative error (%) is at most the tolerance. Like the root solvers they return a result with a message instead of raising for numeric failures (divergence, not converged, plus a tip when A is not diagonally dominant); a zero on the diagonal raises `ValueError`.
+  - `core/lu.py`: Doolittle LU from Gauss elimination without pivoting (`lu_decompose` records each elimination step), `forward_substitution`, `back_substitution`, `lu_solve`.
+  - `core/curve_fitting.py`: `fit_line` (least squares sums), `linear_fit`, `polynomial_fit` (normal equations solved with `lu_solve`), `exponential_fit` (ln y) and `power_fit` (log10 x and y) by linearization, r² and s(y/x).
+  - `web/topics.py` (an `APIRouter` included by `server.py`): `/api/interpolate`, `/api/integrate`, `/api/linear-system`, `/api/lu`, `/api/fit`. Each reads the form text, calls `core/`, and returns numbers plus ready-made table rows formatted to the chosen decimals. Input errors and `ValueError` from `core/` become HTTP 400 with the message, which the page shows.

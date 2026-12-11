@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import type { MethodResult } from "../api";
 import { methodColor, niceTicks } from "../chart";
 
 const HEIGHT = 260;
 const M = { left: 64, right: 20, top: 12, bottom: 32 };
 
 /** Error (%) against iteration on a log scale, one line per method. */
-export function ConvergenceChart({ results }: { results: MethodResult[] }) {
+type Series = { method: string; errors: { iteration: number[]; error: number[] } };
+
+export function ConvergenceChart({
+  results,
+  emptyText = "No errors to draw yet. Solve with Both (compare) or Compare all to see how fast each method closes in.",
+}: {
+  results: Series[];
+  emptyText?: string;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   useEffect(() => {
@@ -21,7 +28,7 @@ export function ConvergenceChart({ results }: { results: MethodResult[] }) {
   if (!series.length) {
     return (
       <div ref={wrap} className="chart-empty muted">
-        No errors to draw yet. Solve with Both (compare) or Compare all to see how fast each method closes in.
+        {emptyText}
       </div>
     );
   }

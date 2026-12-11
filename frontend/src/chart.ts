@@ -38,6 +38,12 @@ export const METHOD_KEY: Record<string, string> = {
   Secant: "secant",
   "Modified Secant": "modsecant",
   Bisection: "bisection",
+  "Newton's divided difference": "newton",
+  Lagrange: "secant",
+  Trapezoidal: "newton",
+  "Simpson's 1/3": "modsecant",
+  Jacobi: "newton",
+  "Gauss-Seidel": "secant",
 };
 
 export const methodColor = (method: string) => `var(--m-${METHOD_KEY[method] ?? "newton"})`;

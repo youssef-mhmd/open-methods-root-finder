@@ -157,39 +157,3 @@ def test_exports_download_files(client, kind, start, name):
     assert res.status_code == 200
     assert name in res.headers["content-disposition"]
     assert start in res.content[:200]
-
-
-def test_make_video_uses_every_input(client, tmp_path, monkeypatch):
-    calls = {}
-
-    def fake_make_videos(videos, problem, folder, quality, on_result=None):
-        calls.update(videos=videos, problem=problem, quality=quality)
-        folder.mkdir(parents=True)
-        for v in videos:
-            (folder / f"{v}.mp4").write_bytes(b"mp4")
-            on_result(v, str(folder / f"{v}.mp4"), None)
-
-    monkeypatch.setattr(server, "make_videos", fake_make_videos)
-    monkeypatch.setattr(server, "manim_available", lambda: True)
-    monkeypatch.setattr(server, "default_video_dir", lambda: tmp_path / "videos")
-    monkeypatch.setattr(server, "VIDEO_JOBS", {})
-    res = client.post("/api/video", json={**form(function="x² − 2", x0="2", x_prev="1", method="both", tol="0.01"),
-                                          "quality": "high"})
-    assert res.status_code == 200, res.text
-    job_id = res.json()["id"]
-    for _ in range(100):
-        job = client.get(f"/api/video/{job_id}").json()
-        if job["status"] != "rendering":
-            break
-    assert job["status"] == "done" and job["videos"] == ["newton", "secant", "compare"]
-    assert calls["quality"] == "high"
-    problem = calls["problem"]
-    assert (problem.function, problem.x0, problem.x_prev, problem.tol) == ("x² − 2", 2.0, 1.0, 0.01)
-    assert client.get(f"/api/video/{job_id}/newton.mp4").content == b"mp4"
-    assert client.get(f"/api/video/{job_id}/other.mp4").status_code == 404
-
-
-def test_make_video_reports_bad_input_without_rendering(client, monkeypatch):
-    monkeypatch.setattr(server, "make_videos", lambda *a, **k: pytest.fail("should not render"))
-    res = client.post("/api/video", json={**form(function="(x + 1"), "quality": "low"})
-    assert res.status_code == 400

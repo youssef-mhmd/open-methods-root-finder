@@ -20,8 +20,6 @@ export type Meta = {
   methods: Record<string, string>;
   examples: Example[];
   defaults: Form;
-  qualities: Record<string, string>;
-  video: boolean;
 };
 
 export type Summary = { status: string; message: string; lines: [string, string][]; tip: string | null };
@@ -67,19 +65,6 @@ export type Suggestion = {
   roots: number;
 };
 
-export type VideoJob = {
-  id: string;
-  status: "rendering" | "done" | "failed";
-  total: number;
-  done: number;
-  failed: string[];
-  folder: string;
-  folder_name: string;
-  seconds: number | null;
-  error: string | null;
-  videos: string[];
-};
-
 export class ApiError extends Error {}
 
 async function request<T>(url: string, body?: unknown): Promise<T> {
@@ -110,9 +95,6 @@ export const api = {
     request<Solution>("/api/solve", { ...form, steps, decimals }),
   sample: (fn: string, derivative: string | null, lo: number, hi: number) =>
     request<{ x: number[]; y: (number | null)[] }>("/api/sample", { function: fn, derivative, lo, hi }),
-  startVideo: (form: Form, quality: string) => request<VideoJob>("/api/video", { ...form, quality }),
-  video: (id: string) => request<VideoJob>(`/api/video/${id}`),
-  openVideoFolder: (id: string) => request<{ ok: boolean }>(`/api/video/${id}/open`, {}),
 };
 
 /** Ask the server for a file and save it through the browser's download. */
@@ -141,3 +123,91 @@ export async function download(kind: "csv" | "png" | "pdf", body: unknown): Prom
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return name;
 }
+
+// ----- the other course topics (src/methods_root_finder/web/topics.py) -----------------
+
+export type Table = { columns: string[]; rows: string[][] };
+export type Curve = { x: number[]; y: (number | null)[] };
+
+export type InterpolationResult = {
+  value: number;
+  value_text: string;
+  degree: number;
+  expanded: string;
+  points: { x: number[]; y: number[] };
+  at: { x: number; y: number };
+  curve: Curve;
+  results: { method: string; value: string; polynomial: string; table: Table; terms: Table | null }[];
+};
+
+export type IntegrationResult = {
+  results: {
+    method: string;
+    value: number;
+    value_text: string;
+    h: string;
+    formula: string;
+    error: string | null;
+    table: Table;
+    xs: number[];
+    fxs: number[];
+  }[];
+  exact: string | null;
+  curve: Curve;
+  a: number;
+  b: number;
+  label: string;
+};
+
+export type LinearSystemResult = {
+  results: {
+    method: string;
+    converged: boolean;
+    message: string;
+    x: string[] | null;
+    iterations: number;
+    table: Table;
+    errors: { iteration: number[]; error: number[] };
+  }[];
+  dominant: boolean;
+  size: number;
+};
+
+export type LUResult = {
+  a: string[][];
+  b: string[];
+  lower: string[][];
+  upper: string[][];
+  steps: { text: string; matrix: string[][]; row: number }[];
+  y: string[];
+  x: string[];
+  check: number;
+};
+
+export type FitResult = {
+  model: string;
+  equation: string;
+  coefficients: [string, string][];
+  r2: string;
+  r: string;
+  std_error: string | null;
+  st: string;
+  sr: string;
+  steps: string[];
+  table: Table;
+  normal: Table | null;
+  points: { x: number[]; y: number[] };
+  curve: Curve;
+};
+
+export const topics = {
+  interpolate: (body: Record<string, unknown>) => request<InterpolationResult>("/api/interpolate", body),
+  integrate: (body: Record<string, unknown>) => request<IntegrationResult>("/api/integrate", body),
+  linearSystem: (body: Record<string, unknown>) => request<LinearSystemResult>("/api/linear-system", body),
+  lu: (body: Record<string, unknown>) => request<LUResult>("/api/lu", body),
+  fit: (body: Record<string, unknown>) => request<FitResult>("/api/fit", body),
+};
+
+/** A readable message for a failed request. */
+export const errorText = (e: unknown) =>
+  e instanceof ApiError ? e.message : "The server could not be reached. Is `uv run main.py` still running?";

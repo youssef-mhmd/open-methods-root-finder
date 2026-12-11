@@ -7,15 +7,10 @@ files are in web/static (committed, so running the app needs no Node).
 from __future__ import annotations
 
 import io
-import os
-import subprocess
 import sys
 import tempfile
 import threading
-import time
-import uuid
 from dataclasses import asdict
-from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -23,7 +18,6 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ..animation.render import APP_METHODS, QUALITY_LABELS, make_videos, manim_available
 from ..core._common import DEFAULT_MAX_ITER, DEFAULT_TOL
 from ..core.analysis import discuss, truncate
 from ..core.examples import EXAMPLES
@@ -36,12 +30,14 @@ from ..utils.export import write_csv, write_report
 from ..utils.formatting import table_rows
 from ..utils.plotting import MAX_STEP_LINES, function_figure, convergence_figure, plot_window, sample, step_lines, y_limits
 from . import inputs as forms
+from .topics import router as topics_router
 from .inputs import DEFAULT_SCAN, METHODS, Form, InputError, SolveInputs
 
-TITLE = "Open Methods Root Finder"
+TITLE = "Numerical Methods"
 STATIC_DIR = Path(__file__).parent / "static"
 
 app = FastAPI(title=TITLE)
+app.include_router(topics_router)
 
 
 # ----- request bodies -----------------------------------------------------------------
@@ -86,10 +82,6 @@ class SuggestBody(BaseModel):
 class SampleBody(ParseBody):
     lo: float
     hi: float
-
-
-class VideoBody(FormBody):
-    quality: str = "low"
 
 
 # ----- helpers -------------------------------------------------------------------------
@@ -172,8 +164,6 @@ def meta() -> dict:
         "methods": METHODS,
         "examples": [asdict(ex) for ex in EXAMPLES],
         "defaults": asdict(Form()),
-        "qualities": QUALITY_LABELS,
-        "video": manim_available(),
     }
 
 
@@ -278,108 +268,6 @@ def export_pdf(body: ExportBody) -> Response:
     data = _write_to_bytes(lambda p: write_report(p, inputs.describe(), results, figures, body.decimals), ".pdf")
     return _download(data, "report.pdf", "application/pdf")
 
-
-# ----- Manim videos --------------------------------------------------------------------
-
-def default_video_dir() -> Path:
-    """A new folder per render under the user's Videos folder."""
-    base = Path.home() / "Videos"
-    if not base.is_dir():
-        base = Path.home()
-    return base / TITLE / datetime.now().strftime("%Y-%m-%d %H%M%S")
-
-
-def open_path(path: str | Path) -> None:
-    """Open a video or folder with the system's default program."""
-    try:
-        if sys.platform == "win32":
-            os.startfile(path)  # noqa: S606 - the user's own file
-        else:
-            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
-    except OSError:
-        pass  # nothing to open it with: the page still shows where it is
-
-
-VIDEO_JOBS: dict[str, dict] = {}
-_video_lock = threading.Lock()
-
-
-@app.post("/api/video")
-def start_video(body: VideoBody) -> dict:
-    """Render Manim videos of the current inputs in the background; poll /api/video/{job}."""
-    inputs = _read(body)
-    if not manim_available():
-        raise HTTPException(status_code=400, detail="Video needs Manim. Install it with: uv sync")
-    if body.quality not in QUALITY_LABELS:
-        raise HTTPException(status_code=400, detail="Unknown video quality.")
-    with _video_lock:
-        if any(job["status"] == "rendering" for job in VIDEO_JOBS.values()):
-            raise HTTPException(status_code=409, detail="A video is already rendering.")
-        job_id = uuid.uuid4().hex[:12]
-        videos = APP_METHODS[inputs.method]
-        folder = default_video_dir()
-        job = {"id": job_id, "status": "rendering", "total": len(videos), "done": 0, "videos": {}, "failed": [],
-               "folder": str(folder), "folder_name": folder.name, "started": time.perf_counter(), "seconds": None,
-               "error": None}
-        VIDEO_JOBS[job_id] = job
-    problem = forms.video_problem(body.form(), inputs)
-
-    def on_result(video: str, path: str | None, error: str | None) -> None:
-        with _video_lock:
-            job["done"] += 1
-            if error:
-                job["failed"].append(f"{video}: {error}")
-            elif path:
-                job["videos"][video] = path
-
-    def work() -> None:
-        try:
-            make_videos(videos, problem, folder, body.quality, on_result=on_result)
-        except Exception as exc:  # e.g. the process pool could not start
-            job["error"] = f"{type(exc).__name__}: {exc}"
-        with _video_lock:
-            job["seconds"] = round(time.perf_counter() - job["started"])
-            job["status"] = "done" if job["videos"] and not job["error"] else "failed"
-            if job["status"] == "failed" and not job["error"]:
-                job["error"] = job["failed"][0] if job["failed"] else "unknown error"
-
-    threading.Thread(target=work, daemon=True).start()
-    return _job_json(job)
-
-
-def _job(job_id: str) -> dict:
-    job = VIDEO_JOBS.get(job_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail="No such video job.")
-    return job
-
-
-def _job_json(job: dict) -> dict:
-    with _video_lock:
-        return {k: job[k] for k in ("id", "status", "total", "done", "failed", "folder", "folder_name", "seconds",
-                                    "error")} | {"videos": list(job["videos"])}
-
-
-@app.get("/api/video/{job_id}")
-def video_status(job_id: str) -> dict:
-    return _job_json(_job(job_id))
-
-
-@app.get("/api/video/{job_id}/{name}.mp4")
-def video_file(job_id: str, name: str) -> FileResponse:
-    path = _job(job_id)["videos"].get(name)  # only files this job made: no paths from the request
-    if path is None:
-        raise HTTPException(status_code=404, detail="No such video.")
-    return FileResponse(path, media_type="video/mp4")
-
-
-@app.post("/api/video/{job_id}/open")
-def open_video_folder(job_id: str) -> dict:
-    open_path(_job(job_id)["folder"])
-    return {"ok": True}
-
-
-# ----- the page ------------------------------------------------------------------------
 
 @app.get("/")
 def index() -> FileResponse:
